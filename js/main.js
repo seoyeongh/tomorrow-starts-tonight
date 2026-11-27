@@ -1,5 +1,6 @@
 import { renderHome } from "./screens/home.js";
 import { renderCompare } from "./screens/compare.js";
+import { renderSound } from "./screens/sound.js";
 import { renderPlaceholder } from "./screens/placeholder.js";
 
 const screen = document.getElementById("screen");
@@ -8,7 +9,7 @@ const tabs = [...document.querySelectorAll(".tab")];
 const SCREENS = {
   home: () => renderHome(screen, { go }),
   compare: () => renderCompare(screen, { go }),
-  sound: () => renderPlaceholder(screen, "수면 사운드", "빗소리, 파도, 바람 등을 섞어 재생할 수 있어요.", "다음 단계에서 구현됩니다"),
+  sound: () => renderSound(screen, { go }),
   log: () => renderPlaceholder(screen, "아침 컨디션 기록", "일어난 뒤 컨디션을 1~5점으로 남겨요.", "다음 단계에서 구현됩니다"),
 };
 
