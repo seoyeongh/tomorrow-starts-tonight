@@ -4,7 +4,7 @@ import { getState } from "./store.js";
 import { formatTime } from "./sleepMath.js";
 import { pickLine } from "./mascotLines.js";
 
-// 밤(달)의 빛 연출. "moonlight" = 부드러운 달빛 방울 + 약간의 반짝임, "sparkle" = 예전의 반짝이. 마음에 안 들면 이 한 줄만 바꾸세요.
+// 밤(달)의 빛 연출. "moonlight" = 가로등이 켜지고 달빛이 비추는 불빛 + 반짝임은 아주 조금, "sparkle" = 예전의 반짝이. 마음에 안 들면 이 한 줄만 바꾸세요.
 // (아침의 해는 늘 반짝이예요)
 export const MOON_STYLE = "moonlight";
 
@@ -93,20 +93,20 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
 
     const COLORS = ["#f6e5ae", "#fff6d6", "#ffd98a", "#fffdf2", "#ffe9a0"]; // 노란빛과 흰빛만 (금빛 · 아이보리 · 진한 노랑 · 순백 · 연노랑)
     const rnd = (min, max) => min + Math.random() * (max - min);
-    // 밤(달): 퍼지는 모양과 움직임은 반짝이와 같고, 알갱이가 "부드러운 달빛 방울"(대부분) + "작은 반짝임"(약간)으로 바뀌어요
+    // 밤(달): 별가루 대신 "불빛"이 중심 (가로등 + 달빛). 반짝임은 아주 조금만 섞어요
     const moonlight = line.who === "moon" && MOON_STYLE === "moonlight";
+    if (moonlight) addLampLight(el);
 
-    // 캐릭터 둘레로 퍼져 나가는 빛 (2겹)
+    // 캐릭터 둘레로 퍼져 나가는 반짝임 (달빛 모드에서는 7개만)
     const stars = el.querySelector(".mascot-stars");
-    const N = 36;
+    const N = moonlight ? 7 : 36;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + rnd(0, 0.3);
       const r = i % 2 ? rnd(70, 120) : rnd(120, 190);
       const star = document.createElement("span");
-      const orb = moonlight && i % 4 !== 0; // 4개 중 1개만 반짝임(✦), 나머지는 달빛 방울
-      star.className = orb ? "mascot-star moon-orb" : "mascot-star";
-      if (!orb) star.textContent = moonlight ? ["✦", "✧"][i % 2] : ["✦", "✧", "✦", "★", "·"][i % 5];
-      const size = orb ? rnd(7, 20) : moonlight ? rnd(11, 18) : rnd(14, 30);
+      star.className = "mascot-star";
+      star.textContent = moonlight ? ["✦", "✧"][i % 2] : ["✦", "✧", "✦", "★", "·"][i % 5];
+      const size = moonlight ? rnd(11, 17) : rnd(14, 30);
       star.style.cssText =
         `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;` +
         `--s:${rnd(0.8, 1.7).toFixed(2)};--z:${Math.round(size)}px;` +
@@ -114,16 +114,16 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
       stars.appendChild(star);
     }
 
-    // 화면 곳곳에서 깜빡이는 빛 (배경 전체)
+    // 화면 곳곳에서 깜빡이는 빛 (달빛 모드에서는 5개만)
     const glitter = document.createElement("div");
     glitter.className = "mascot-glitter";
     glitter.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < 34; i++) {
+    const G = moonlight ? 5 : 34;
+    for (let i = 0; i < G; i++) {
       const g = document.createElement("span");
-      const orb = moonlight && i % 3 !== 0;
-      g.className = orb ? "mascot-glit moon-orb" : "mascot-glit";
-      if (!orb) g.textContent = moonlight ? "✦" : ["✦", "✧", "·", "✦"][i % 4];
-      const size = orb ? rnd(4, 11) : moonlight ? rnd(8, 14) : rnd(9, 22);
+      g.className = "mascot-glit";
+      g.textContent = moonlight ? "✦" : ["✦", "✧", "·", "✦"][i % 4];
+      const size = moonlight ? rnd(8, 12) : rnd(9, 22);
       g.style.cssText =
         `left:${rnd(2, 96).toFixed(1)}%;top:${rnd(3, 94).toFixed(1)}%;--z:${Math.round(size)}px;` +
         `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(0, 800))}ms`;
@@ -136,4 +136,22 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
     const total = ms ?? (line.who === "moon" ? 2450 : 1950);
     hideTimer = setTimeout(() => el.remove(), total + 50);
   }, delay);
+}
+
+// 가로등 한 개 (그림은 왼쪽 기준, 오른쪽은 CSS로 뒤집어 써요)
+const LAMP_SVG = `<svg viewBox="0 0 44 132" aria-hidden="true">
+  <path d="M20 132V30Q20 12 34 12" fill="none" stroke="#3b4666" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M26 14h18l-4-6H30z" fill="#3b4666"/><rect x="29" y="14" width="12" height="11" rx="2" fill="#ffe7a8"/>
+  <circle cx="35" cy="19" r="4" fill="#fffbe8"/></svg>`;
+
+/** 가로등이 깜빡이며 켜지고, 위에서 달빛이 곧게 내려와 캐릭터를 비추는 불빛 (스타일은 screens.css의 .lamplight) */
+function addLampLight(el) {
+  const layer = document.createElement("div");
+  layer.className = "lamplight";
+  layer.setAttribute("aria-hidden", "true");
+  layer.innerHTML =
+    `<div class="moon-beam"></div><div class="light-pool"></div>` +
+    `<div class="lamp lamp-l"><div class="lamp-glow"></div>${LAMP_SVG}</div>` +
+    `<div class="lamp lamp-r"><div class="lamp-glow"></div>${LAMP_SVG}</div>`;
+  el.appendChild(layer);
 }
