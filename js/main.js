@@ -2,6 +2,7 @@ import { renderHome } from "./screens/home.js";
 import { renderCompare } from "./screens/compare.js";
 import { renderSound } from "./screens/sound.js";
 import { renderLog } from "./screens/log.js";
+import { initHelp } from "./help.js";
 
 const screen = document.getElementById("screen");
 const tabs = [...document.querySelectorAll(".tab")];
@@ -28,4 +29,5 @@ export function go(tab) {
 
 tabs.forEach((t) => t.addEventListener("click", () => go(t.dataset.tab)));
 
+initHelp();
 go(current);

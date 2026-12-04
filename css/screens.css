@@ -400,3 +400,28 @@
   .face-look { display: none; }
   .face-smile { opacity: 1; animation: none; }
 }
+
+/* 도움말 창 */
+.help-backdrop { z-index: 60; }
+.help-sheet { z-index: 61; padding-top: var(--space-3); }
+.help-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: calc(-1 * var(--space-3)); background: var(--bg-soft); padding: var(--space-1) 0 var(--space-2); z-index: 1; }
+.help-head h2 { margin: 0; font-size: 18px; }
+.help-close { width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--card-line); background: transparent; color: var(--ivory-dim); font-size: 16px; }
+.help-lead { font-size: 13px; color: var(--ivory-faint); margin-bottom: var(--space-3); }
+.help-cat { font-size: 13px; font-weight: 600; color: var(--gold); margin: var(--space-4) 0 var(--space-1); letter-spacing: 0.03em; }
+.help-status { list-style: none; margin: 0; padding: 0; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--radius-sm); }
+.help-status li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 10px var(--space-2); font-size: 13px; border-bottom: 1px solid var(--card-line); }
+.help-status li:last-child { border-bottom: 0; }
+.help-status span { color: var(--ivory-faint); flex: none; }
+.help-status strong { font-weight: 500; text-align: right; color: var(--ivory); word-break: keep-all; }
+.help-status .is-warn strong { color: var(--danger); }
+.help-item { border-bottom: 1px solid var(--card-line); }
+.help-item summary {
+  list-style: none; cursor: pointer; padding: 14px 28px 14px 0; position: relative;
+  font-size: 15px; word-break: keep-all;
+}
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item summary::after { content: "+"; position: absolute; right: 4px; top: 50%; transform: translateY(-50%); color: var(--ivory-faint); font-size: 20px; }
+.help-item[open] summary { color: var(--gold); }
+.help-item[open] summary::after { content: "−"; }
+.help-item p { padding: 0 0 var(--space-3); font-size: 13.5px; line-height: 1.7; color: var(--ivory-dim); word-break: keep-all; }
