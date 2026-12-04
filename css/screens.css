@@ -423,3 +423,12 @@
 .help-item[open] summary { color: var(--gold); }
 .help-item[open] summary::after { content: "−"; }
 .help-item p { padding: 0 0 var(--space-3); font-size: 13px; font-weight: 300; line-height: 1.75; color: #9298ab; word-break: keep-all; }
+
+/* 지난 기록: 점수와 컨디션 말을 따로 보이게 */
+.log-score { display: flex; align-items: center; gap: 8px; margin: 3px 0 2px; }
+.log-pt {
+  font-family: var(--font-brand); font-weight: 500; font-size: 12px; line-height: 1;
+  padding: 4px 9px; border-radius: 999px; background: rgba(201, 178, 124, 0.18); color: var(--gold);
+  border: 1px solid rgba(201, 178, 124, 0.5);
+}
+.log-lab { font-size: 14px; color: var(--ivory); }

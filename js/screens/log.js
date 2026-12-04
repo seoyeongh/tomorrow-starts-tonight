@@ -95,7 +95,8 @@ export function renderLog(root, ctx) {
             .map((l) => {
               const m = MOODS[l.mood - 1];
               return `<div class="log-item"><span class="log-face">${m.face}</span>
-              <div class="log-body"><strong>${prettyDate(l.date)} · ${l.mood}점 ${m.label}</strong>
+              <div class="log-body"><strong>${prettyDate(l.date)}</strong>
+              <span class="log-score"><b class="log-pt">${l.mood}점</b><span class="log-lab">${m.label}</span></span>
               <small>${l.sleepMin ? formatDuration(l.sleepMin) + " 계획" : "계획 없음"}${l.note ? " · " + esc(l.note) : ""}</small></div></div>`;
             })
             .join("")}</div>`
