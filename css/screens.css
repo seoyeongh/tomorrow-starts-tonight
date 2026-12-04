@@ -467,3 +467,42 @@
   .mascot-moon .mascot-text, .mascot-moon .mascot-sub { animation: mascot-text-in 0.3s ease-out both, mascot-text-out 0.3s ease-in 2.0s forwards; }
   .mascot-moon .mascot-art::before { animation: none; }
 }
+
+/* 밤(달)의 달빛 연출: 반짝이 대신 은은한 빛줄기, 달빛 물결, 떠오르는 빛 알갱이 (노랑·흰색 계열만) */
+.moonlight { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+.moon-beam {
+  position: absolute; top: -4%; left: 50%; width: min(86vw, 380px); height: 78%;
+  transform: translateX(-50%);
+  background: linear-gradient(to bottom, rgba(255, 244, 210, 0.34), rgba(255, 240, 200, 0.14) 55%, transparent 95%);
+  clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%);
+  filter: blur(16px);
+  animation: moon-beam 2.3s ease-in-out both;
+}
+.moon-mote {
+  position: absolute; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--c, #fff6d6) 0%, rgba(255, 240, 200, 0.4) 55%, transparent 100%);
+  box-shadow: 0 0 10px 2px rgba(255, 238, 190, 0.5);
+  animation: moon-mote 1.5s ease-in-out var(--d, 0ms) both;
+}
+.moon-rings { position: absolute; inset: 0; pointer-events: none; }
+.moon-ring {
+  position: absolute; inset: 14px; border-radius: 50%; opacity: 0;
+  border: 2px solid rgba(255, 242, 205, 0.55);
+  box-shadow: 0 0 22px rgba(255, 233, 170, 0.45), inset 0 0 22px rgba(255, 233, 170, 0.25);
+  animation: moon-ring 1.5s ease-out var(--d, 0ms) both;
+}
+@keyframes moon-beam { 0% { opacity: 0; } 25% { opacity: 1; } 78% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes moon-mote {
+  0%   { opacity: 0; transform: translateY(14px) scale(0.5); }
+  40%  { opacity: 0.95; transform: translateY(calc(var(--rise, 40px) * -0.35)) scale(1); }
+  100% { opacity: 0; transform: translateY(calc(var(--rise, 40px) * -1)) scale(0.7); }
+}
+@keyframes moon-ring {
+  0%   { opacity: 0; transform: scale(0.7); }
+  25%  { opacity: 0.85; }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .moon-mote, .moon-rings { display: none; }
+  .moon-beam { animation: moon-beam 2.3s ease-in-out both; }
+}
