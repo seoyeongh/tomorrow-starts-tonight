@@ -1,6 +1,6 @@
-// 24시간 원형 시간표 (보기 전용). 자정이 맨 위, 시계 방향으로 흐릅니다.
-// 취침~기상 구간을 금색 호로 보여 주고, 시간을 바꾸는 조작은 휠 피커(wheel.js)에서 합니다.
-// 아래의 순수 계산 함수(applyDrag 등)는 휠 피커의 입력 처리에도 그대로 씁니다.
+// 24시간 원형 시간표. 자정이 맨 위, 시계 방향으로 흐릅니다.
+// 취침~기상 구간을 금색 호로 보여 주고, 달(취침)과 해(기상)를 끌어서 시간을 바꿀 수 있어요.
+// 휠 피커(wheel.js)와 같은 계산(applyDrag)을 써서 두 방법의 결과가 항상 같아요.
 import { DAY, mod, calcBed, formatTime } from "./sleepMath.js";
 
 export const SLEEP_MIN = 240; // 4시간
@@ -73,14 +73,89 @@ export function dialSvg(plan) {
     }
   }
 
-  return `<svg viewBox="0 0 200 200" role="img"
+  return `<svg viewBox="0 0 200 200" role="group"
       aria-label="24시간 시간표. 취침 ${formatTime(plan.bed)}부터 기상 ${formatTime(plan.wake)}까지">
     <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="var(--card-line)" stroke-width="14"/>
     ${ticks}
-    <path d="${arcPath(plan.bed, plan.wake)}" fill="none" stroke="var(--gold)" stroke-width="14" stroke-linecap="butt"/>
-    <circle cx="${f(bx)}" cy="${f(by)}" r="11" fill="var(--bg)" stroke="var(--gold)" stroke-width="3"/>
-    <text x="${f(bx)}" y="${f(by + 4)}" text-anchor="middle" font-size="11">🌙</text>
-    <circle cx="${f(wx)}" cy="${f(wy)}" r="11" fill="var(--gold)"/>
-    <text x="${f(wx)}" y="${f(wy + 4)}" text-anchor="middle" font-size="11">☀</text>
+    <path class="d-arc" d="${arcPath(plan.bed, plan.wake)}" fill="none" stroke="var(--gold)" stroke-width="14" stroke-linecap="butt"/>
+    <g class="d-handle d-wake" data-handle="wake" transform="translate(${f(wx)} ${f(wy)})" style="touch-action:none;cursor:grab">
+      <circle class="d-hit" r="19" fill="rgba(201,178,124,0.16)"/>
+      <circle r="11" fill="var(--gold)"/>
+      <text y="4" text-anchor="middle" font-size="11" pointer-events="none">☀</text>
+    </g>
+    <g class="d-handle d-bed" data-handle="bed" transform="translate(${f(bx)} ${f(by)})" style="touch-action:none;cursor:grab">
+      <circle class="d-hit" r="19" fill="rgba(201,178,124,0.16)"/>
+      <circle r="11" fill="var(--bg)" stroke="var(--gold)" stroke-width="3"/>
+      <text y="4" text-anchor="middle" font-size="11" pointer-events="none">🌙</text>
+    </g>
   </svg>`;
+}
+
+/* ---------- 끌어서 바꾸기 ---------- */
+
+/** 화면 위치(clientX/Y) -> 자정 기준 분(5분 단위). svg의 가운데를 원의 중심으로 봐요 */
+export function dialMinute(svg, clientX, clientY) {
+  const r = svg.getBoundingClientRect();
+  return minuteFromPoint(clientX - (r.left + r.width / 2), clientY - (r.top + r.height / 2));
+}
+
+/** 끄는 동안 그림만 바꿔요 (다시 그리지 않고 속성만 바꿔서 끌기가 끊기지 않아요) */
+export function updateDial(svg, { bed, wake }) {
+  const [bx, by] = pt(bed);
+  const [wx, wy] = pt(wake);
+  svg.querySelector(".d-arc").setAttribute("d", arcPath(bed, wake));
+  svg.querySelector(".d-bed").setAttribute("transform", `translate(${f(bx)} ${f(by)})`);
+  svg.querySelector(".d-wake").setAttribute("transform", `translate(${f(wx)} ${f(wy)})`);
+  svg.setAttribute("aria-label", `24시간 시간표. 취침 ${formatTime(bed)}부터 기상 ${formatTime(wake)}까지`);
+}
+
+/**
+ * 달/해를 끌 수 있게 연결해요.
+ * cur: { bed, wake, sleepMin, latency }  (끌기 시작할 때의 값)
+ * on.move(n, which): 끄는 중 계속 불림. n = { bed, wake, sleepMin }
+ * on.end(which, minute, n): 손을 뗐을 때 한 번 불림 (값이 바뀐 경우만)
+ */
+export function attachDialDrag(svg, cur, on = {}) {
+  svg.querySelectorAll(".d-handle").forEach((h) => {
+    let active = null;
+
+    h.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button > 0) return;
+      e.preventDefault();
+      active = { id: e.pointerId, which: h.dataset.handle, minute: null };
+      h.setPointerCapture && h.setPointerCapture(e.pointerId);
+      h.classList.add("is-dragging");
+      h.style.cursor = "grabbing";
+    });
+
+    h.addEventListener("pointermove", (e) => {
+      if (!active || e.pointerId !== active.id) return;
+      const minute = dialMinute(svg, e.clientX, e.clientY);
+      active.minute = minute;
+      const n = applyDrag(active.which, minute, cur);
+      updateDial(svg, n);
+      on.move && on.move(n, active.which);
+    });
+
+    const finish = (e, cancelled) => {
+      if (!active || e.pointerId !== active.id) return;
+      const { which, minute } = active;
+      active = null;
+      h.classList.remove("is-dragging");
+      h.style.cursor = "grab";
+      if (cancelled || minute === null) {
+        updateDial(svg, cur); // 취소하면 원래 자리로
+        on.move && on.move(cur, which);
+        return;
+      }
+      const n = applyDrag(which, minute, cur);
+      if (minute !== cur[which]) on.end && on.end(which, minute, n);
+      else {
+        updateDial(svg, cur);
+        on.move && on.move(cur, which);
+      }
+    };
+    h.addEventListener("pointerup", (e) => finish(e, false));
+    h.addEventListener("pointercancel", (e) => finish(e, true));
+  });
 }

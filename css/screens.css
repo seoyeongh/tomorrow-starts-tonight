@@ -69,7 +69,7 @@
 .ring-wrap { position: relative; width: min(100%, 260px); aspect-ratio: 1; margin: var(--space-2) auto var(--space-3); }
 .ring-wrap svg { width: 100%; height: 100%; display: block; }
 .ring-center {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; pointer-events: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
 .ring-dur { font-family: var(--font-brand); font-size: 28px; font-weight: 500; letter-spacing: 0.04em; }
@@ -308,12 +308,12 @@
   content: ""; position: absolute; inset: 0; z-index: -1;
   background: radial-gradient(circle at 50% 44%, rgba(8, 12, 24, 0.9) 0%, rgba(8, 12, 24, 0.78) 45%, rgba(8, 12, 24, 0.5) 100%);
   -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px);
-  animation: mascot-dim-in 0.35s ease-out both, mascot-dim-out 0.45s ease-in 2.6s forwards;
+  animation: mascot-dim-in 0.25s ease-out both, mascot-dim-out 0.4s ease-in 1.45s forwards;
 }
 .mascot-art {
   position: relative; width: 150px; height: 150px;
   filter: drop-shadow(0 0 16px rgba(255, 236, 170, 0.8)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-  animation: mascot-pop 0.7s cubic-bezier(.2, 1.5, .4, 1) both, mascot-wave 0.9s ease-in-out 0.75s 2, mascot-leave 0.5s ease-in 2.6s forwards;
+  animation: mascot-pop 0.5s cubic-bezier(.2, 1.5, .4, 1) both, mascot-smile 0.7s ease-in-out 0.5s 1, mascot-leave 0.4s ease-in 1.45s forwards;
 }
 .mascot-art svg { position: relative; width: 100%; height: 100%; display: block; }
 .mascot-art::before { /* 뒤에서 번지는 빛 */
@@ -324,26 +324,26 @@
 .mascot-text {
   font-size: 21px; font-weight: 600; text-align: center; word-break: keep-all; color: #fff6d6; padding: 0 20px;
   text-shadow: 0 0 14px rgba(255, 224, 140, 0.95), 0 0 4px rgba(0, 0, 0, 0.9), 0 2px 10px rgba(0, 0, 0, 0.9);
-  animation: mascot-text-in 0.45s ease-out 0.45s both, mascot-text-out 0.4s ease-in 2.6s forwards;
+  animation: mascot-text-in 0.35s ease-out 0.25s both, mascot-text-out 0.3s ease-in 1.5s forwards;
 }
 .mascot-sun .mascot-text { color: #fff0bd; }
 .mascot-sub {
   margin-top: -4px; font-size: 15px; text-align: center; word-break: keep-all; color: #ffe9b0; padding: 0 24px;
   text-shadow: 0 0 10px rgba(255, 224, 140, 0.8), 0 0 4px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.9);
-  animation: mascot-text-in 0.45s ease-out 0.7s both, mascot-text-out 0.4s ease-in 2.6s forwards;
+  animation: mascot-text-in 0.35s ease-out 0.4s both, mascot-text-out 0.3s ease-in 1.5s forwards;
 }
 .mascot-sub[hidden] { display: none; }
 .mascot-stars { position: absolute; left: 50%; top: 75px; width: 0; height: 0; z-index: 2; }
 .mascot-star {
   position: absolute; left: 0; top: 0; color: var(--c, #f6e5ae); font-size: var(--z, 20px); line-height: 1; opacity: 0;
   text-shadow: 0 0 10px var(--c, rgba(232, 214, 160, 0.95)), 0 0 18px rgba(255, 233, 160, 0.7);
-  animation: mascot-star 1.7s ease-out var(--d, 0ms) both;
+  animation: mascot-star 1.1s ease-out var(--d, 0ms) both;
 }
 .mascot-glitter { position: absolute; inset: 0; z-index: -1; }
 .mascot-glit {
   position: absolute; color: var(--c, #fff1bd); font-size: var(--z, 14px); line-height: 1; opacity: 0;
   text-shadow: 0 0 8px var(--c, #ffe9a0);
-  animation: mascot-twinkle 1.3s ease-in-out var(--d, 0ms) 2 both;
+  animation: mascot-twinkle 0.9s ease-in-out var(--d, 0ms) 1 both;
 }
 @keyframes mascot-dim-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mascot-dim-out { to { opacity: 0; } }
@@ -353,7 +353,10 @@
   60%  { opacity: 1; transform: translateY(-8px) scale(1.15) rotate(7deg); }
   100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
 }
-@keyframes mascot-wave { 0%, 100% { transform: rotate(0deg) scale(1); } 25% { transform: rotate(-10deg) translateY(-4px) scale(1.04); } 75% { transform: rotate(10deg) translateY(-4px) scale(1.04); } }
+@keyframes mascot-smile {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 16px rgba(255, 236, 170, 0.8)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)); }
+  50% { transform: scale(1.09); filter: drop-shadow(0 0 28px rgba(255, 240, 180, 1)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45)); }
+}
 @keyframes mascot-leave { to { opacity: 0; transform: translateY(40px) scale(0.2) rotate(16deg); } }
 @keyframes mascot-text-in { from { opacity: 0; transform: translateY(10px) scale(0.9); } to { opacity: 1; transform: none; } }
 @keyframes mascot-text-out { to { opacity: 0; transform: translateY(-4px); } }
@@ -367,9 +370,16 @@
   50% { opacity: 1; transform: scale(1.25) rotate(45deg); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mascot::before { animation: mascot-dim-in 0.25s ease-out both, mascot-dim-out 0.3s ease-in 2.6s forwards; }
-  .mascot-art { animation: mascot-text-in 0.3s ease-out both, mascot-leave 0.3s ease-in 2.6s forwards; }
+  .mascot::before { animation: mascot-dim-in 0.25s ease-out both, mascot-dim-out 0.3s ease-in 1.5s forwards; }
+  .mascot-art { animation: mascot-text-in 0.3s ease-out both, mascot-leave 0.3s ease-in 1.5s forwards; }
   .mascot-art::before { animation: none; }
-  .mascot-text { animation: mascot-text-in 0.3s ease-out both, mascot-text-out 0.3s ease-in 2.6s forwards; }
+  .mascot-text { animation: mascot-text-in 0.3s ease-out both, mascot-text-out 0.3s ease-in 1.5s forwards; }
   .mascot-stars, .mascot-glitter { display: none; }
 }
+
+/* 다이얼 끌기 */
+.dial-hint { margin: -4px 0 var(--space-2); font-size: 12px; color: var(--ivory-faint); }
+.ring-wrap svg { user-select: none; -webkit-user-select: none; }
+.d-handle .d-hit { transition: fill .15s; }
+.d-handle.is-dragging .d-hit { fill: rgba(201, 178, 124, 0.38); }
+.d-handle:focus-visible { outline: none; }

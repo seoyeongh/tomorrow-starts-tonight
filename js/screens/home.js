@@ -1,6 +1,6 @@
 import { getState, update } from "../store.js";
 import { calcPlan, wakeFor, formatTime, formatDuration, parseTime } from "../sleepMath.js";
-import { dialSvg, applyDrag } from "../dial.js";
+import { dialSvg, applyDrag, attachDialDrag } from "../dial.js";
 import { createWheel } from "../wheel.js";
 import { routineStatus, nowMinutes } from "../routine.js";
 import { sparkle } from "../sparkle.js";
@@ -168,6 +168,7 @@ function planBody(plan, note) {
         <span class="ring-sub">${formatTime(plan.bed)} → ${formatTime(plan.wake)}</span>
       </div>
     </div>
+    <p class="dial-hint">🌙 달과 ☀ 해를 끌어서도 바꿀 수 있어요</p>
     <div class="wheels">
       <div class="wheel-group" role="group" aria-label="취침 시간">
         <small>🌙 취침</small>
@@ -206,6 +207,7 @@ function bindHome(root, ctx, s, plan) {
     };
 
   bindHomeWheels(root, ctx, plan);
+  bindHomeDial(root, ctx, plan);
 
   root.querySelector('[data-act="compare"]').onclick = () => ctx.go("compare");
   root.querySelector('[data-act="confirm"]').onclick = () => {
@@ -241,6 +243,29 @@ function bindHomeWheels(root, ctx, plan) {
   };
   make("bed", plan.bed);
   make("wake", plan.wake);
+}
+
+// 다이얼: 달(취침)/해(기상)를 끌어서 바꿔요. 손을 떼면 휠 피커와 똑같이 값을 확정해요.
+function bindHomeDial(root, ctx, plan) {
+  const svg = root.querySelector(".ring-wrap svg");
+  if (!plan.ok || !svg) return;
+  const cur = { bed: plan.bed, wake: plan.wake, sleepMin: plan.sleepMin, latency: plan.latency };
+  const dur = root.querySelector("#d-dur");
+  const sub = root.querySelector(".ring-sub");
+  attachDialDrag(svg, cur, {
+    move(n) {
+      dur.textContent = formatDuration(n.sleepMin);
+      sub.textContent = `${formatTime(n.bed)} → ${formatTime(n.wake)}`;
+    },
+    end(which, minute, n) {
+      if (which === "bed") {
+        if (n.bed !== minute) flash = "수면 시간은 4시간~12시간 사이로 맞춰져요.";
+        change(root, ctx, { sleepMin: n.sleepMin });
+      } else {
+        change(root, ctx, { useManualWake: true, manualWake: formatTime(n.wake) });
+      }
+    },
+  });
 }
 
 function change(root, ctx, patch, { reveal, shine } = {}) {

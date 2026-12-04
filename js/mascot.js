@@ -58,7 +58,7 @@ export function flushMascot(delay = 250) {
  * kind: "plan"(달) | "goodnight"(달) | "morning"(해)
  * ctx: 멘트에 반영할 정보. morning이면 { mood, streak, total }. 시각과 취침 시간은 알아서 읽어요.
  */
-export function showMascot(kind, { delay = 0, ms = 3100, ctx = {} } = {}) {
+export function showMascot(kind, { delay = 0, ms = 1950, ctx = {} } = {}) {
   clearTimeout(hideTimer);
   setTimeout(() => {
     const conf = getState().confirmed;
@@ -90,7 +90,7 @@ export function showMascot(kind, { delay = 0, ms = 3100, ctx = {} } = {}) {
       star.style.cssText =
         `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;` +
         `--s:${rnd(0.8, 1.7).toFixed(2)};--z:${Math.round(rnd(14, 30))}px;` +
-        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(100, 900))}ms`;
+        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(60, 450))}ms`;
       stars.appendChild(star);
     }
 
@@ -104,12 +104,12 @@ export function showMascot(kind, { delay = 0, ms = 3100, ctx = {} } = {}) {
       g.textContent = ["✦", "✧", "·", "✦"][i % 4];
       g.style.cssText =
         `left:${rnd(2, 96).toFixed(1)}%;top:${rnd(3, 94).toFixed(1)}%;--z:${Math.round(rnd(9, 22))}px;` +
-        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(0, 1300))}ms`;
+        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(0, 800))}ms`;
       glitter.appendChild(g);
     }
     el.appendChild(glitter);
 
     document.body.appendChild(el);
-    hideTimer = setTimeout(() => el.remove(), ms + 300);
+    hideTimer = setTimeout(() => el.remove(), ms + 50);
   }, delay);
 }
