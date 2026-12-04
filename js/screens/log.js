@@ -101,11 +101,22 @@ export function renderLog(root, ctx) {
     <h2 class="section-label" style="margin-top:var(--space-4)">기록 백업</h2>
     <section class="card">
       <p class="plan-note" style="margin:0 0 12px">기록은 이 폰의 브라우저에만 저장돼요. 기기를 바꾸거나 데이터를 지우기 전에 내보내 두세요.</p>
-      <div class="actions" style="margin-top:0">
-        <button class="btn" id="io-json" ${logs.length ? "" : "disabled"}>기록 내보내기 (JSON)</button>
-        <button class="btn" id="io-csv" ${logs.length ? "" : "disabled"}>엑셀용으로 내보내기 (CSV)</button>
+      <div class="io-grid">
+        <button class="btn" id="io-json" ${logs.length ? "" : "disabled"}>기록 내보내기</button>
+        <button class="btn" id="io-csv" ${logs.length ? "" : "disabled"}>엑셀용</button>
         <button class="btn" id="io-import">기록 가져오기</button>
+        <button class="btn" id="io-help" aria-expanded="false" aria-controls="io-guide">방법</button>
         <input type="file" id="io-file" accept=".json,application/json" hidden />
+      </div>
+      <div class="io-guide" id="io-guide" hidden>
+        <h3>기록 내보내기</h3>
+        <p>지금까지의 기록을 백업 파일(JSON)로 저장해요. 폰에서는 공유 창이 뜨면 "파일에 저장"이나 "나에게 보내기"를 고르세요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 해 두면 좋아요.</p>
+        <h3>엑셀용</h3>
+        <p>엑셀이나 숫자(Numbers)에서 열 수 있는 표 파일(CSV)로 저장해요. 날짜, 컨디션, 메모, 수면 시간이 열로 들어가요. 보기와 분석용이라 다시 가져오기는 되지 않아요.</p>
+        <h3>기록 가져오기</h3>
+        <p>"기록 내보내기"로 만든 JSON 파일을 골라요. 확인 창에서 새로 추가되는 건수와 덮어쓰는 건수를 보고 확인을 누르면 합쳐져요. 같은 날짜는 파일의 기록이 우선이고, 기존 기록은 지워지지 않아요.</p>
+        <h3>다른 기기로 옮기려면</h3>
+        <p>① 옮기기 전 기기에서 "기록 내보내기" → ② 파일을 에어드롭, 카카오톡 나에게 보내기, 메일 등으로 전달(받은 파일은 "파일"에 저장) → ③ 새 기기에서 "기록 가져오기".</p>
       </div>
       <p class="plan-note plan-flash" id="io-msg" ${ioMsg ? "" : "hidden"}>${esc(ioMsg)}</p>
     </section>
@@ -192,6 +203,16 @@ function bindBackup(root, ctx) {
   const c = root.querySelector("#io-csv");
   if (j) j.onclick = async () => msg(await save(`tomorrow-starts-tonight-기록-${fileStamp()}.json`, exportJson(logs()), "application/json"));
   if (c) c.onclick = async () => msg(await save(`tomorrow-starts-tonight-기록-${fileStamp()}.csv`, exportCsv(logs()), "text/csv;charset=utf-8"));
+
+  const help = root.querySelector("#io-help");
+  const guide = root.querySelector("#io-guide");
+  help.onclick = () => {
+    const open = guide.hidden;
+    guide.hidden = !open;
+    help.setAttribute("aria-expanded", String(open));
+    help.classList.toggle("is-open", open);
+    if (open) guide.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  };
 
   const input = root.querySelector("#io-file");
   root.querySelector("#io-import").onclick = () => input.click();
