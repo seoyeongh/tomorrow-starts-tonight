@@ -266,3 +266,33 @@
 .io-guide h3 { font-size: 14px; font-weight: 600; color: var(--gold); margin: 0 0 4px; }
 .io-guide p { font-size: 13px; color: var(--ivory-dim); margin: 0 0 var(--space-3); line-height: 1.6; word-break: keep-all; }
 .io-guide p:last-child { margin-bottom: 0; }
+
+/* 반짝이는 효과 (버튼 눌렀을 때) */
+.sparkle-glow { position: relative; overflow: hidden; animation: sparkle-pulse 1s ease-out; }
+.sparkle-glow::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 248, 225, 0.55), transparent);
+  transform: skewX(-18deg); animation: sparkle-sweep 0.8s ease-out 0.05s both; pointer-events: none;
+}
+@keyframes sparkle-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(201, 178, 124, 0.65), 0 0 0 rgba(201, 178, 124, 0); filter: brightness(1); }
+  30%  { box-shadow: 0 0 0 6px rgba(201, 178, 124, 0.30), 0 0 26px rgba(232, 214, 160, 0.55); filter: brightness(1.18); }
+  100% { box-shadow: 0 0 0 16px rgba(201, 178, 124, 0), 0 0 0 rgba(201, 178, 124, 0); filter: brightness(1); }
+}
+@keyframes sparkle-sweep { from { left: -60%; } to { left: 130%; } }
+
+.sparkle-layer { position: fixed; z-index: 40; pointer-events: none; }
+.sparkle-star {
+  position: absolute; color: #f1dfa8; font-size: 16px; line-height: 1; opacity: 0;
+  text-shadow: 0 0 8px rgba(232, 214, 160, 0.9);
+  animation: sparkle-rise 1.1s ease-out var(--d, 0ms) both;
+}
+@keyframes sparkle-rise {
+  0%   { opacity: 0; transform: translate(-50%, 0) scale(0) rotate(0deg); }
+  25%  { opacity: 1; transform: translate(calc(-50% + var(--dx) * 0.3), calc(var(--dy) * 0.4)) scale(var(--s)) rotate(40deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), var(--dy)) scale(0.2) rotate(120deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sparkle-glow::after { display: none; }
+  .sparkle-glow { animation-duration: 0.4s; }
+}

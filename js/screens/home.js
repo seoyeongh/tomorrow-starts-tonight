@@ -3,6 +3,7 @@ import { calcPlan, wakeFor, formatTime, formatDuration, parseTime } from "../sle
 import { dialSvg, applyDrag } from "../dial.js";
 import { createWheel } from "../wheel.js";
 import { routineStatus, nowMinutes } from "../routine.js";
+import { sparkle } from "../sparkle.js";
 
 let flash = ""; // 다음 화면에 한 번만 보여 줄 안내 문구
 
@@ -203,7 +204,7 @@ function bindHome(root, ctx, s, plan) {
 
   root.querySelector('[data-act="compare"]').onclick = () => ctx.go("compare");
   root.querySelector('[data-act="confirm"]').onclick = () => {
-    if (plan.ok) change(root, ctx, { confirmed: { bed: plan.bed, wake: plan.wake, sleepMin: plan.sleepMin } }, { reveal: "#routine" });
+    if (plan.ok) change(root, ctx, { confirmed: { bed: plan.bed, wake: plan.wake, sleepMin: plan.sleepMin } }, { reveal: "#routine", shine: '[data-act="confirm"]' });
   };
 }
 
@@ -237,14 +238,18 @@ function bindHomeWheels(root, ctx, plan) {
   make("wake", plan.wake);
 }
 
-function change(root, ctx, patch, { reveal } = {}) {
+function change(root, ctx, patch, { reveal, shine } = {}) {
   const y = window.scrollY; // 다시 그려도 보던 위치 유지
   update(patch);
   renderHome(root, ctx);
   window.scrollTo(0, y);
+  if (shine) sparkle(root.querySelector(shine));
   if (reveal) {
-    const el = root.querySelector(reveal);
-    if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    // 반짝임이 보이도록 잠깐 기다렸다가 안내 카드로 내려감
+    setTimeout(() => {
+      const el = root.querySelector(reveal);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, shine ? 700 : 0);
   }
 }
 

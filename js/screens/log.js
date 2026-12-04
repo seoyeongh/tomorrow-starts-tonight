@@ -1,5 +1,6 @@
 import { getState, update } from "../store.js";
 import { formatTime, formatDuration } from "../sleepMath.js";
+import { sparkle } from "../sparkle.js";
 import { exportJson, exportCsv, parseImport, mergeLogs, fileStamp } from "../logIO.js";
 import {
   MOODS, dateKey, prettyDate, normalizeLogs, upsertLog, removeLog, lastDays, averageMood, moodBySleep,
@@ -12,6 +13,7 @@ let picked = null; // 오늘 고른 점수 (저장 전)
 let draftNote = "";
 let flash = "";
 let ioMsg = "";
+let shineSave = false; // 저장 직후 다시 그릴 때 한 번만 반짝임
 
 export function renderLog(root, ctx) {
   const s = getState();
@@ -162,10 +164,16 @@ export function renderLog(root, ctx) {
     };
     update({ logs: upsertLog(normalizeLogs(cur.logs), entry) });
     flash = "기록했어요. 좋은 하루 보내세요.";
+    shineSave = true;
     renderLog(root, ctx);
   };
 
   bindBackup(root, ctx);
+
+  if (shineSave) {
+    shineSave = false;
+    sparkle(root.querySelector("#log-save"));
+  }
 
   const del = root.querySelector("#log-del");
   if (del)
