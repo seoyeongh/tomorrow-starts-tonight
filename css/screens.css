@@ -327,6 +327,12 @@
   animation: mascot-text-in 0.45s ease-out 0.45s both, mascot-text-out 0.4s ease-in 2.6s forwards;
 }
 .mascot-sun .mascot-text { color: #fff0bd; }
+.mascot-sub {
+  margin-top: -4px; font-size: 15px; text-align: center; word-break: keep-all; color: #ffe9b0; padding: 0 24px;
+  text-shadow: 0 0 10px rgba(255, 224, 140, 0.8), 0 0 4px rgba(0, 0, 0, 0.9), 0 2px 8px rgba(0, 0, 0, 0.9);
+  animation: mascot-text-in 0.45s ease-out 0.7s both, mascot-text-out 0.4s ease-in 2.6s forwards;
+}
+.mascot-sub[hidden] { display: none; }
 .mascot-stars { position: absolute; left: 50%; top: 75px; width: 0; height: 0; z-index: 2; }
 .mascot-star {
   position: absolute; left: 0; top: 0; color: var(--c, #f6e5ae); font-size: var(--z, 20px); line-height: 1; opacity: 0;

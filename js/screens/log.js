@@ -4,7 +4,7 @@ import { sparkle } from "../sparkle.js";
 import { showMascot } from "../mascot.js";
 import { exportJson, exportCsv, parseImport, mergeLogs, fileStamp } from "../logIO.js";
 import {
-  MOODS, dateKey, prettyDate, normalizeLogs, upsertLog, removeLog, lastDays, averageMood, moodBySleep,
+  streakDays, MOODS, dateKey, prettyDate, normalizeLogs, upsertLog, removeLog, lastDays, averageMood, moodBySleep,
 } from "../log.js";
 
 const esc = (s) =>
@@ -14,6 +14,7 @@ let picked = null; // 오늘 고른 점수 (저장 전)
 let draftNote = "";
 let flash = "";
 let ioMsg = "";
+let shineCtx = {}; // 저장한 컨디션과 연속 기록 (해의 멘트에 반영)
 let shineSave = false; // 저장 직후 다시 그릴 때 한 번만 반짝임
 
 export function renderLog(root, ctx) {
@@ -165,6 +166,8 @@ export function renderLog(root, ctx) {
     };
     update({ logs: upsertLog(normalizeLogs(cur.logs), entry) });
     flash = "기록했어요. 좋은 하루 보내세요.";
+    const after = normalizeLogs(getState().logs);
+    shineCtx = { mood: picked, streak: streakDays(after, today), total: after.length };
     shineSave = true;
     renderLog(root, ctx);
   };
@@ -174,7 +177,7 @@ export function renderLog(root, ctx) {
   if (shineSave) {
     shineSave = false;
     sparkle(root.querySelector("#log-save"));
-    showMascot("morning", { delay: 450 });
+    showMascot("morning", { delay: 450, ctx: shineCtx });
   }
 
   const del = root.querySelector("#log-del");

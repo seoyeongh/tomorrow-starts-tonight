@@ -94,3 +94,15 @@ export function moodBySleep(logs) {
     .map(([sleepMin, arr]) => ({ sleepMin, avg: averageMood(arr), count: arr.length }))
     .sort((a, b) => a.sleepMin - b.sleepMin);
 }
+
+/** 오늘부터 거꾸로 하루도 빠짐없이 이어진 기록 일수. 오늘 기록이 없으면 0 */
+export function streakDays(logs, todayKeyStr) {
+  const have = new Set(logs.map((l) => l.date));
+  let n = 0;
+  let k = todayKeyStr;
+  while (have.has(k)) {
+    n++;
+    k = shiftKey(k, -1);
+  }
+  return n;
+}
