@@ -70,7 +70,7 @@ export function flushMascot(delay = 250) {
  * kind: "plan"(달) | "goodnight"(달) | "morning"(해)
  * ctx: 멘트에 반영할 정보. morning이면 { mood, streak, total }. 시각과 취침 시간은 알아서 읽어요.
  */
-export function showMascot(kind, { delay = 0, ms = 1950, ctx = {} } = {}) {
+export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
   clearTimeout(hideTimer);
   setTimeout(() => {
     const conf = getState().confirmed;
@@ -122,6 +122,8 @@ export function showMascot(kind, { delay = 0, ms = 1950, ctx = {} } = {}) {
     el.appendChild(glitter);
 
     document.body.appendChild(el);
-    hideTimer = setTimeout(() => el.remove(), ms + 50);
+    // 해(아침 인사)는 약 1.9초, 달(잠자리)은 여유 있게 0.5초 더 오래 머물러요
+    const total = ms ?? (line.who === "moon" ? 2450 : 1950);
+    hideTimer = setTimeout(() => el.remove(), total + 50);
   }, delay);
 }
