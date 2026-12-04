@@ -1,5 +1,6 @@
 import { getState, update } from "../store.js";
 import { formatTime, formatDuration } from "../sleepMath.js";
+import { exportJson, exportCsv, parseImport, mergeLogs, fileStamp } from "../logIO.js";
 import {
   MOODS, dateKey, prettyDate, normalizeLogs, upsertLog, removeLog, lastDays, averageMood, moodBySleep,
 } from "../log.js";
@@ -10,6 +11,7 @@ const esc = (s) =>
 let picked = null; // 오늘 고른 점수 (저장 전)
 let draftNote = "";
 let flash = "";
+let ioMsg = "";
 
 export function renderLog(root, ctx) {
   const s = getState();
@@ -95,7 +97,20 @@ export function renderLog(root, ctx) {
             .join("")}</div>`
         : `<div class="empty">아직 기록이 없어요.<br />일어나서 컨디션을 남겨 보세요.</div>`
     }
+
+    <h2 class="section-label" style="margin-top:var(--space-4)">기록 백업</h2>
+    <section class="card">
+      <p class="plan-note" style="margin:0 0 12px">기록은 이 폰의 브라우저에만 저장돼요. 기기를 바꾸거나 데이터를 지우기 전에 내보내 두세요.</p>
+      <div class="actions" style="margin-top:0">
+        <button class="btn" id="io-json" ${logs.length ? "" : "disabled"}>기록 내보내기 (JSON)</button>
+        <button class="btn" id="io-csv" ${logs.length ? "" : "disabled"}>엑셀용으로 내보내기 (CSV)</button>
+        <button class="btn" id="io-import">기록 가져오기</button>
+        <input type="file" id="io-file" accept=".json,application/json" hidden />
+      </div>
+      <p class="plan-note plan-flash" id="io-msg" ${ioMsg ? "" : "hidden"}>${esc(ioMsg)}</p>
+    </section>
   `;
+  ioMsg = "";
 
   const noteEl = root.querySelector("#log-note");
   noteEl.oninput = () => (draftNote = noteEl.value);
@@ -130,6 +145,8 @@ export function renderLog(root, ctx) {
     renderLog(root, ctx);
   };
 
+  bindBackup(root, ctx);
+
   const del = root.querySelector("#log-del");
   if (del)
     del.onclick = () => {
@@ -138,4 +155,64 @@ export function renderLog(root, ctx) {
       draftNote = "";
       renderLog(root, ctx);
     };
+}
+
+/* ---------- 백업: 내보내기 / 가져오기 ---------- */
+function bindBackup(root, ctx) {
+  const msg = (t) => {
+    ioMsg = t;
+    renderLog(root, ctx);
+  };
+
+  // 폰이면 공유 시트(파일에 저장 등), 안 되면 일반 다운로드
+  async function save(filename, content, type) {
+    const file = new File([content], filename, { type });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: filename });
+        return "내보냈어요.";
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") return "취소했어요."; // 공유 창을 닫은 경우
+      /* 공유 실패 시 아래 다운로드로 */
+    }
+    const url = URL.createObjectURL(file);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return `${filename} 파일을 저장했어요.`;
+  }
+
+  const logs = () => normalizeLogs(getState().logs);
+  const j = root.querySelector("#io-json");
+  const c = root.querySelector("#io-csv");
+  if (j) j.onclick = async () => msg(await save(`tomorrow-starts-tonight-기록-${fileStamp()}.json`, exportJson(logs()), "application/json"));
+  if (c) c.onclick = async () => msg(await save(`tomorrow-starts-tonight-기록-${fileStamp()}.csv`, exportCsv(logs()), "text/csv;charset=utf-8"));
+
+  const input = root.querySelector("#io-file");
+  root.querySelector("#io-import").onclick = () => input.click();
+  input.onchange = async () => {
+    const f = input.files && input.files[0];
+    input.value = "";
+    if (!f) return;
+    let text;
+    try {
+      text = await f.text();
+    } catch {
+      return msg("파일을 읽지 못했어요.");
+    }
+    const r = parseImport(text);
+    if (!r.ok) return msg(r.error);
+    const m = mergeLogs(logs(), r.logs);
+    const ok = window.confirm(
+      `기록 ${r.logs.length}건을 불러올까요?\n새로 추가 ${m.added}건, 같은 날짜 덮어쓰기 ${m.replaced}건\n(기존 기록은 지워지지 않아요)`
+    );
+    if (!ok) return msg("가져오기를 취소했어요.");
+    update({ logs: m.logs });
+    msg(`가져왔어요. 새로 ${m.added}건, 덮어쓰기 ${m.replaced}건${r.skipped ? `, 읽지 못한 ${r.skipped}건 제외` : ""}.`);
+  };
 }
