@@ -107,9 +107,15 @@ input.input[type="time"], input.input[type="number"] {
   -webkit-appearance: none; appearance: none;
   display: block; min-width: 0; max-width: 100%; width: 100%;
 }
-input.input[type="time"] { text-align: left; line-height: 1.2; }
-input.input[type="time"]::-webkit-date-and-time-value { text-align: left; min-width: 0; margin: 0; }
-input.input[type="time"]::-webkit-datetime-edit { padding: 0; }
+/* 시간 칸: 가운데(가로·세로) 정렬. 아이폰은 appearance:none 이후 글씨가 왼쪽 위로 붙어서 따로 맞춰요 */
+input.input[type="time"] {
+  display: flex; align-items: center; justify-content: center;
+  height: var(--tap); padding: 0 var(--space-2);
+  text-align: center; line-height: normal;
+}
+input.input[type="time"]::-webkit-date-and-time-value { text-align: center; margin: 0 auto; min-width: 0; }
+input.input[type="time"]::-webkit-datetime-edit { padding: 0; text-align: center; }
+input.input[type="time"]::-webkit-datetime-edit-fields-wrapper { padding: 0; }
 .row { display: flex; gap: var(--space-2); }
 .row > * { flex: 1; min-width: 0; }
 

@@ -9,52 +9,50 @@ let queued = null;
 
 const INK_M = "#5a4a22";
 const INK_S = "#6a4310";
-const strokeM = (d, w = 2.4) => `<path d="${d}" fill="none" stroke="${INK_M}" stroke-width="${w}" stroke-linecap="round"/>`;
-const strokeS = (d) => `<path d="${d}" fill="none" stroke="${INK_S}" stroke-width="2.6" stroke-linecap="round"/>`;
-const dotM = (x) => `<circle cx="${x}" cy="57" r="2.9" fill="${INK_M}"/><circle cx="${x + 1}" cy="56" r="1" fill="#fff"/>`;
-const dotS = (x) => `<circle cx="${x}" cy="44" r="3.2" fill="${INK_S}"/><circle cx="${x + 1.1}" cy="42.8" r="1.1" fill="#fff"/>`;
-const fillM = (d) => `<path d="${d}" fill="${INK_M}" stroke="${INK_M}" stroke-width="1.4" stroke-linejoin="round"/>`;
-const fillS = (d) => `<path d="${d}" fill="${INK_S}" stroke="${INK_S}" stroke-width="1.6" stroke-linejoin="round"/>`;
 
-// 연출: 먼저 "👀" 눈을 동그랗게 뜨고 두리번거리다가(look), 눈이 곡선으로 바뀌며 생긋 웃어요(smile).
-// smile 얼굴이 상황별 표정이에요: sleepy(졸린 미소) happy(방긋) wink(윙크) cheer(활짝) gentle(포근한 위로)
-const MOON_FACES = {
-  sleepy: () => strokeM("M17 57q3.5 3.5 7 0M33 57q3.5 3.5 7 0") + strokeM("M25.5 64q3.5 3.5 7 0"),
-  happy: () => strokeM("M17 58q3.5-4 7 0M33 58q3.5-4 7 0") + fillM("M24.5 63.5q4.5 5.5 9 0z"),
-  wink: () => dotM(20.5) + strokeM("M33 58q3.5-4 7 0") + strokeM("M25.5 64q3.5 3.5 7 0"),
-  cheer: () => strokeM("M17 58q3.5-4 7 0M33 58q3.5-4 7 0") + fillM("M23.5 63q5.5 8 11 0z"),
-  gentle: () => strokeM("M17 58q3.5 3.5 7 0M33 58q3.5 3.5 7 0") + strokeM("M26 64.5q2.5 2.5 5 0"),
+// 연출: 먼저 살짝 미소 지은 얼굴(calm)로 나와서 → 눈웃음 + 활짝 웃는 얼굴(beam)로 바뀌고 → 들어가요.
+// 컨디션이 낮은 날은 활짝 대신 포근하게 웃는 얼굴(gentle)로 바뀌어요.
+const eyeM = (x) => `<ellipse cx="${x}" cy="57" rx="3.3" ry="4" fill="${INK_M}"/><circle cx="${x - 1.1}" cy="55.4" r="1.4" fill="#fff"/><circle cx="${x + 1.2}" cy="58.6" r=".75" fill="#fff"/>`;
+const eyeS = (x) => `<ellipse cx="${x}" cy="46" rx="3.5" ry="4.3" fill="${INK_S}"/><circle cx="${x - 1.2}" cy="44.3" r="1.5" fill="#fff"/><circle cx="${x + 1.3}" cy="47.8" r=".8" fill="#fff"/>`;
+const arcM = (d, w = 2.6) => `<path d="${d}" fill="none" stroke="${INK_M}" stroke-width="${w}" stroke-linecap="round"/>`;
+const arcS = (d, w = 2.8) => `<path d="${d}" fill="none" stroke="${INK_S}" stroke-width="${w}" stroke-linecap="round"/>`;
+const blushM = (k = 0.8, rx = 4.6, ry = 3.1) => `<ellipse class="blush" cx="12.5" cy="64.5" rx="${rx}" ry="${ry}" fill="#f59aa2" opacity="${k}"/><ellipse class="blush" cx="41.5" cy="64.5" rx="${rx}" ry="${ry}" fill="#f59aa2" opacity="${k}"/>`;
+const blushS = (k = 0.85, rx = 5.2, ry = 3.4) => `<ellipse class="blush" cx="31.5" cy="54.5" rx="${rx}" ry="${ry}" fill="#f59a8a" opacity="${k}"/><ellipse class="blush" cx="64.5" cy="54.5" rx="${rx}" ry="${ry}" fill="#f59a8a" opacity="${k}"/>`;
+
+const MOON_FACE = {
+  calm: () => eyeM(19) + eyeM(35) + arcM("M25.5 63.2q3.5 3.2 7 0", 2.2) + blushM(),
+  beam: () =>
+    arcM("M15.5 58.5q3.5-5.5 7 0") + arcM("M31.5 58.5q3.5-5.5 7 0") +
+    `<path d="M24.6 62.2q4.4 8 8.8 0z" fill="${INK_M}" stroke="${INK_M}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="29" cy="66.4" rx="2.6" ry="1.5" fill="#f08a8a"/>` +
+    blushM(1, 5.2, 3.5),
+  gentle: () => arcM("M15.5 58q3.5 3.8 7 0") + arcM("M31.5 58q3.5 3.8 7 0") + arcM("M26 64q3 2.6 6 0", 2.2) + blushM(0.85),
 };
-const SUN_FACES = {
-  happy: () => strokeS("M36 44q4-5 8 0M52 44q4-5 8 0") + fillS("M42 54q6 7 12 0z"),
-  cheer: () => strokeS("M36 44q4-5 8 0M52 44q4-5 8 0") + fillS("M39 52q9 13 18 0z") + '<ellipse cx="48" cy="59" rx="4" ry="2.6" fill="#f08a8a"/>',
-  wink: () => dotS(40) + strokeS("M52 44q4-5 8 0") + fillS("M42 54q6 7 12 0z"),
-  gentle: () => strokeS("M36 43q4 4 8 0M52 43q4 4 8 0") + strokeS("M43 55q5 5 10 0"),
+const SUN_FACE = {
+  calm: () => eyeS(40) + eyeS(56) + arcS("M44 54q4 3.8 8 0", 2.3) + blushS(),
+  beam: () =>
+    arcS("M35.5 47.5q4.5-6.5 9 0") + arcS("M51.5 47.5q4.5-6.5 9 0") +
+    `<path d="M41 53q7 11.5 14 0z" fill="${INK_S}" stroke="${INK_S}" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="48" cy="59.4" rx="3.7" ry="2.2" fill="#f08a8a"/>` +
+    blushS(1, 5.8, 3.8),
+  gentle: () => arcS("M35.5 46.5q4.5 4.5 9 0") + arcS("M51.5 46.5q4.5 4.5 9 0") + arcS("M44 55q4 3.4 8 0", 2.3) + blushS(),
 };
 
-// 👀 두리번거리는 얼굴: 흰자 + 움직이는 눈동자 + 작은 동그란 입
-const eyeM = (x) => `<circle cx="${x}" cy="57" r="4.6" fill="#fff" stroke="${INK_M}" stroke-width="1.2"/>`;
-const eyeS = (x) => `<circle cx="${x}" cy="44" r="5.6" fill="#fff" stroke="${INK_S}" stroke-width="1.2"/>`;
-const LOOK_MOON = `<g class="face-look">${eyeM(20.5)}${eyeM(36.5)}
-  <g class="pupils"><circle cx="20.5" cy="57.4" r="2.3" fill="${INK_M}"/><circle cx="36.5" cy="57.4" r="2.3" fill="${INK_M}"/></g>
-  <circle cx="29" cy="65" r="1.7" fill="${INK_M}"/></g>`;
-const LOOK_SUN = `<g class="face-look">${eyeS(40)}${eyeS(56)}
-  <g class="pupils"><circle cx="40" cy="44.4" r="2.9" fill="${INK_S}"/><circle cx="56" cy="44.4" r="2.9" fill="${INK_S}"/></g>
-  <circle cx="48" cy="56" r="2.1" fill="${INK_S}"/></g>`;
+const finalOf = (face) => (face === "gentle" ? "gentle" : "beam");
 
 export function moonSvg(face) {
-  const f = (MOON_FACES[face] || MOON_FACES.sleepy)();
+  const end = finalOf(face);
   return `<svg viewBox="0 0 96 96" aria-hidden="true">
-  <path d="M54 14.9A36 36 0 1 0 79.8 62.3A27 27 0 0 1 54 14.9Z" fill="#ecd48c"/>${LOOK_MOON}<g class="face-smile">${f}</g>
-  <circle cx="15" cy="65" r="3.8" fill="#f2a0a0" opacity=".75"/><circle cx="43" cy="65" r="3.8" fill="#f2a0a0" opacity=".75"/>
+  <path d="M54 14.9A36 36 0 1 0 79.8 62.3A27 27 0 0 1 54 14.9Z" fill="#ecd48c"/>
+  <path d="M20 24A30 30 0 0 0 12 46" fill="none" stroke="#f7e8b4" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <g class="face-calm">${MOON_FACE.calm()}</g><g class="face-beam">${MOON_FACE[end]()}</g>
   <path d="M74 18l1.8 4.2 4.2 1.8-4.2 1.8L74 30l-1.8-4.2L68 24l4.2-1.8z" fill="#f1dfa8"/></svg>`;
 }
 export function sunSvg(face) {
-  const f = (SUN_FACES[face] || SUN_FACES.happy)();
+  const end = finalOf(face);
   return `<svg viewBox="0 0 96 96" aria-hidden="true">
   <g stroke="#ffcf6e" stroke-width="5" stroke-linecap="round"><path d="M48 6v8M48 82v8M6 48h8M82 48h8M18 18l6 6M72 72l6 6M78 18l-6 6M18 78l6-6"/></g>
-  <circle cx="48" cy="48" r="26" fill="#ffd36e"/>${LOOK_SUN}<g class="face-smile">${f}</g>
-  <circle cx="33" cy="54" r="4" fill="#f59a8a" opacity=".8"/><circle cx="63" cy="54" r="4" fill="#f59a8a" opacity=".8"/></svg>`;
+  <circle cx="48" cy="48" r="26" fill="#ffd36e"/>
+  <path d="M30 34A22 22 0 0 1 42 26" fill="none" stroke="#fff0b8" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <g class="face-calm">${SUN_FACE.calm()}</g><g class="face-beam">${SUN_FACE[end]()}</g></svg>`;
 }
 
 /** 화면 이동 뒤에 보여 주고 싶을 때 먼저 예약해 두면, 도착한 화면에서 flushMascot()이 보여 줘요. */
