@@ -1,5 +1,6 @@
 import { getState, update } from "../store.js";
 import { SOUNDS, TIMER_OPTIONS, normalizeSound, timerLabel, formatClock } from "../soundMix.js";
+import { showMascot, flushMascot } from "../mascot.js";
 import { play, stop, setMix, setTimer, isPlaying, timeLeft, isSupported, onAudioChange } from "../audio.js";
 
 let flash = "";
@@ -12,6 +13,7 @@ export function renderSound(root, ctx) {
   unsub && unsub();
   clearInterval(clockTimer);
 
+  flushMascot(); // 안내 카드에서 넘어왔다면 달이 인사
   const mix = normalizeSound(getState().sound);
   const playing = isPlaying();
   const supported = isSupported();
@@ -93,6 +95,7 @@ export function renderSound(root, ctx) {
       return;
     }
     const ok = await play(m);
+    if (ok) showMascot("goodnight", { delay: 200 });
     if (!ok) {
       flash = "소리를 시작하지 못했어요. 한 번 더 눌러 주세요.";
       rerender();

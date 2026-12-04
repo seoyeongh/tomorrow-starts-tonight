@@ -4,6 +4,7 @@ import { dialSvg, applyDrag } from "../dial.js";
 import { createWheel } from "../wheel.js";
 import { routineStatus, nowMinutes } from "../routine.js";
 import { sparkle } from "../sparkle.js";
+import { showMascot, queueMascot } from "../mascot.js";
 
 let flash = ""; // 다음 화면에 한 번만 보여 줄 안내 문구
 
@@ -100,7 +101,11 @@ function startRoutine(root, ctx, s) {
   const draw = () => {
     box.innerHTML = routineHtml(s.confirmed.bed);
     const go = box.querySelector("[data-routine-go]");
-    if (go) go.onclick = () => ctx.go(go.dataset.routineGo);
+    if (go)
+      go.onclick = () => {
+        queueMascot("goodnight"); // 사운드 화면에 도착하면 달이 인사해요
+        ctx.go(go.dataset.routineGo);
+      };
   };
   draw();
   // 30초마다 카드만 갱신. 카드가 화면에서 사라지면 타이머도 멈춤
@@ -243,7 +248,10 @@ function change(root, ctx, patch, { reveal, shine } = {}) {
   update(patch);
   renderHome(root, ctx);
   window.scrollTo(0, y);
-  if (shine) sparkle(root.querySelector(shine));
+  if (shine) {
+    sparkle(root.querySelector(shine));
+    showMascot("plan", { delay: 450 });
+  }
   if (reveal) {
     // 반짝임이 보이도록 잠깐 기다렸다가 안내 카드로 내려감
     setTimeout(() => {

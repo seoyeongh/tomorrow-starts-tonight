@@ -1,6 +1,7 @@
 import { getState, update } from "../store.js";
 import { formatTime, formatDuration } from "../sleepMath.js";
 import { sparkle } from "../sparkle.js";
+import { showMascot } from "../mascot.js";
 import { exportJson, exportCsv, parseImport, mergeLogs, fileStamp } from "../logIO.js";
 import {
   MOODS, dateKey, prettyDate, normalizeLogs, upsertLog, removeLog, lastDays, averageMood, moodBySleep,
@@ -173,6 +174,7 @@ export function renderLog(root, ctx) {
   if (shineSave) {
     shineSave = false;
     sparkle(root.querySelector("#log-save"));
+    showMascot("morning", { delay: 450 });
   }
 
   const del = root.querySelector("#log-del");

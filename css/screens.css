@@ -296,3 +296,34 @@
   .sparkle-glow::after { display: none; }
   .sparkle-glow { animation-duration: 0.4s; }
 }
+
+/* 달/해 캐릭터 안내 */
+.mascot {
+  position: fixed; left: 50%; z-index: 50;
+  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px);
+  display: flex; align-items: center; gap: 10px;
+  width: max-content; max-width: calc(100vw - 32px);
+  padding: 8px 18px 8px 10px;
+  background: rgba(27, 34, 51, 0.96); border: 1px solid var(--gold); border-radius: 999px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 0 22px rgba(201, 178, 124, 0.25);
+  transform: translateX(-50%); cursor: pointer;
+  animation: mascot-in 0.45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.mascot.is-out { animation: mascot-out 0.45s ease-in both; }
+.mascot-art { width: 52px; height: 52px; flex: none; animation: mascot-bob 1.6s ease-in-out 0.4s infinite; }
+.mascot-art svg { width: 100%; height: 100%; display: block; }
+.mascot-bubble { font-size: 15px; color: var(--ivory); word-break: keep-all; }
+.mascot-sun .mascot-bubble { color: #ffe9b0; }
+@keyframes mascot-in {
+  from { opacity: 0; transform: translate(-50%, 18px) scale(0.7); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+@keyframes mascot-out {
+  from { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  to   { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
+}
+@keyframes mascot-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .mascot, .mascot.is-out { animation-duration: 0.2s; }
+  .mascot-art { animation: none; }
+}
