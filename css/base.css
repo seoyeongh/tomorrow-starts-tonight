@@ -80,6 +80,15 @@ button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   color-scheme: dark;
 }
 .input:focus { border-color: var(--gold); outline: none; }
+/* 아이폰 사파리는 시간/날짜 입력칸이 자기 기본 폭을 고집해서 칸 밖으로 삐져나와요. 폭을 부모에 맞춰 고정 */
+.field { min-width: 0; }
+input.input[type="time"], input.input[type="number"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; min-width: 0; max-width: 100%; width: 100%;
+}
+input.input[type="time"] { text-align: left; line-height: 1.2; }
+input.input[type="time"]::-webkit-date-and-time-value { text-align: left; min-width: 0; margin: 0; }
+input.input[type="time"]::-webkit-datetime-edit { padding: 0; }
 .row { display: flex; gap: var(--space-2); }
 .row > * { flex: 1; min-width: 0; }
 

@@ -313,7 +313,7 @@
 .mascot-art {
   position: relative; width: 150px; height: 150px;
   filter: drop-shadow(0 0 16px rgba(255, 236, 170, 0.8)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
-  animation: mascot-pop 0.5s cubic-bezier(.2, 1.5, .4, 1) both, mascot-smile 0.7s ease-in-out 0.5s 1, mascot-leave 0.4s ease-in 1.45s forwards;
+  animation: mascot-pop 0.5s cubic-bezier(.2, 1.5, .4, 1) both, mascot-smile 0.6s ease-in-out 0.7s 1, mascot-leave 0.4s ease-in 1.45s forwards;
 }
 .mascot-art svg { position: relative; width: 100%; height: 100%; display: block; }
 .mascot-art::before { /* 뒤에서 번지는 빛 */
@@ -383,3 +383,20 @@
 .d-handle .d-hit { transition: fill .15s; }
 .d-handle.is-dragging .d-hit { fill: rgba(201, 178, 124, 0.38); }
 .d-handle:focus-visible { outline: none; }
+
+/* 얼굴 연출: 눈 동그랗게 두리번(0~0.7s) → 생긋 웃음(0.7s~) */
+.face-look { animation: face-look-out 0.06s linear 0.7s forwards; }
+.face-look .pupils { animation: look-around 0.65s ease-in-out 0.1s both; }
+.face-smile { opacity: 0; transform-box: fill-box; transform-origin: center; animation: face-smile-in 0.18s ease-out 0.7s forwards; }
+@keyframes face-look-out { to { opacity: 0; } }
+@keyframes face-smile-in { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+@keyframes look-around {
+  0%   { transform: translateX(0); }
+  25%  { transform: translateX(-1.9px) translateY(0.3px); }
+  65%  { transform: translateX(1.9px) translateY(0.3px); }
+  100% { transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .face-look { display: none; }
+  .face-smile { opacity: 1; animation: none; }
+}

@@ -16,33 +16,44 @@ const dotS = (x) => `<circle cx="${x}" cy="44" r="3.2" fill="${INK_S}"/><circle 
 const fillM = (d) => `<path d="${d}" fill="${INK_M}" stroke="${INK_M}" stroke-width="1.4" stroke-linejoin="round"/>`;
 const fillS = (d) => `<path d="${d}" fill="${INK_S}" stroke="${INK_S}" stroke-width="1.6" stroke-linejoin="round"/>`;
 
-// 표정: sleepy(졸린 미소) happy(방긋) wink(윙크) cheer(활짝) gentle(포근한 위로)
+// 연출: 먼저 "👀" 눈을 동그랗게 뜨고 두리번거리다가(look), 눈이 곡선으로 바뀌며 생긋 웃어요(smile).
+// smile 얼굴이 상황별 표정이에요: sleepy(졸린 미소) happy(방긋) wink(윙크) cheer(활짝) gentle(포근한 위로)
 const MOON_FACES = {
   sleepy: () => strokeM("M17 57q3.5 3.5 7 0M33 57q3.5 3.5 7 0") + strokeM("M25.5 64q3.5 3.5 7 0"),
-  happy: () => dotM(20.5) + dotM(36.5) + fillM("M24.5 63.5q4.5 5.5 9 0z"),
+  happy: () => strokeM("M17 58q3.5-4 7 0M33 58q3.5-4 7 0") + fillM("M24.5 63.5q4.5 5.5 9 0z"),
   wink: () => dotM(20.5) + strokeM("M33 58q3.5-4 7 0") + strokeM("M25.5 64q3.5 3.5 7 0"),
-  cheer: () => dotM(20.5) + dotM(36.5) + fillM("M23.5 63q5.5 8 11 0z"),
+  cheer: () => strokeM("M17 58q3.5-4 7 0M33 58q3.5-4 7 0") + fillM("M23.5 63q5.5 8 11 0z"),
   gentle: () => strokeM("M17 58q3.5 3.5 7 0M33 58q3.5 3.5 7 0") + strokeM("M26 64.5q2.5 2.5 5 0"),
 };
 const SUN_FACES = {
   happy: () => strokeS("M36 44q4-5 8 0M52 44q4-5 8 0") + fillS("M42 54q6 7 12 0z"),
-  cheer: () => dotS(40) + dotS(56) + fillS("M39 52q9 13 18 0z") + '<ellipse cx="48" cy="59" rx="4" ry="2.6" fill="#f08a8a"/>',
+  cheer: () => strokeS("M36 44q4-5 8 0M52 44q4-5 8 0") + fillS("M39 52q9 13 18 0z") + '<ellipse cx="48" cy="59" rx="4" ry="2.6" fill="#f08a8a"/>',
   wink: () => dotS(40) + strokeS("M52 44q4-5 8 0") + fillS("M42 54q6 7 12 0z"),
   gentle: () => strokeS("M36 43q4 4 8 0M52 43q4 4 8 0") + strokeS("M43 55q5 5 10 0"),
 };
 
-function moonSvg(face) {
+// 👀 두리번거리는 얼굴: 흰자 + 움직이는 눈동자 + 작은 동그란 입
+const eyeM = (x) => `<circle cx="${x}" cy="57" r="4.6" fill="#fff" stroke="${INK_M}" stroke-width="1.2"/>`;
+const eyeS = (x) => `<circle cx="${x}" cy="44" r="5.6" fill="#fff" stroke="${INK_S}" stroke-width="1.2"/>`;
+const LOOK_MOON = `<g class="face-look">${eyeM(20.5)}${eyeM(36.5)}
+  <g class="pupils"><circle cx="20.5" cy="57.4" r="2.3" fill="${INK_M}"/><circle cx="36.5" cy="57.4" r="2.3" fill="${INK_M}"/></g>
+  <circle cx="29" cy="65" r="1.7" fill="${INK_M}"/></g>`;
+const LOOK_SUN = `<g class="face-look">${eyeS(40)}${eyeS(56)}
+  <g class="pupils"><circle cx="40" cy="44.4" r="2.9" fill="${INK_S}"/><circle cx="56" cy="44.4" r="2.9" fill="${INK_S}"/></g>
+  <circle cx="48" cy="56" r="2.1" fill="${INK_S}"/></g>`;
+
+export function moonSvg(face) {
   const f = (MOON_FACES[face] || MOON_FACES.sleepy)();
   return `<svg viewBox="0 0 96 96" aria-hidden="true">
-  <path d="M54 14.9A36 36 0 1 0 79.8 62.3A27 27 0 0 1 54 14.9Z" fill="#ecd48c"/>${f}
+  <path d="M54 14.9A36 36 0 1 0 79.8 62.3A27 27 0 0 1 54 14.9Z" fill="#ecd48c"/>${LOOK_MOON}<g class="face-smile">${f}</g>
   <circle cx="15" cy="65" r="3.8" fill="#f2a0a0" opacity=".75"/><circle cx="43" cy="65" r="3.8" fill="#f2a0a0" opacity=".75"/>
   <path d="M74 18l1.8 4.2 4.2 1.8-4.2 1.8L74 30l-1.8-4.2L68 24l4.2-1.8z" fill="#f1dfa8"/></svg>`;
 }
-function sunSvg(face) {
+export function sunSvg(face) {
   const f = (SUN_FACES[face] || SUN_FACES.happy)();
   return `<svg viewBox="0 0 96 96" aria-hidden="true">
   <g stroke="#ffcf6e" stroke-width="5" stroke-linecap="round"><path d="M48 6v8M48 82v8M6 48h8M82 48h8M18 18l6 6M72 72l6 6M78 18l-6 6M18 78l6-6"/></g>
-  <circle cx="48" cy="48" r="26" fill="#ffd36e"/>${f}
+  <circle cx="48" cy="48" r="26" fill="#ffd36e"/>${LOOK_SUN}<g class="face-smile">${f}</g>
   <circle cx="33" cy="54" r="4" fill="#f59a8a" opacity=".8"/><circle cx="63" cy="54" r="4" fill="#f59a8a" opacity=".8"/></svg>`;
 }
 
