@@ -468,8 +468,6 @@
   .mascot-moon .mascot-art::before { animation: none; }
 }
 
-  background: radial-gradient(circle, var(--c, #fff6d6) 0%, rgba(255, 240, 200, 0.4) 55%, transparent 100%);
-.moon-rings { position: absolute; inset: 0; pointer-events: none; }
 /* 밤(달)의 달빛 방울: 반짝이와 같은 모양으로 퍼지되, 별 대신 부드럽게 빛나는 동그란 방울 (노랑·흰색 계열) */
 .moon-orb {
   width: var(--z, 12px); height: var(--z, 12px); font-size: 0; border-radius: 50%;
