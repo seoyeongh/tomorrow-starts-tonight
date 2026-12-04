@@ -4,7 +4,7 @@ import { getState } from "./store.js";
 import { formatTime } from "./sleepMath.js";
 import { pickLine } from "./mascotLines.js";
 
-// 밤(달)의 배경 연출. "moonlight" = 은은한 달빛, "sparkle" = 예전의 반짝이. 마음에 안 들면 이 한 줄만 바꾸세요.
+// 밤(달)의 빛 연출. "moonlight" = 부드러운 달빛 방울 + 약간의 반짝임, "sparkle" = 예전의 반짝이. 마음에 안 들면 이 한 줄만 바꾸세요.
 // (아침의 해는 늘 반짝이예요)
 export const MOON_STYLE = "moonlight";
 
@@ -93,87 +93,47 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
 
     const COLORS = ["#f6e5ae", "#fff6d6", "#ffd98a", "#fffdf2", "#ffe9a0"]; // 노란빛과 흰빛만 (금빛 · 아이보리 · 진한 노랑 · 순백 · 연노랑)
     const rnd = (min, max) => min + Math.random() * (max - min);
+    // 밤(달): 퍼지는 모양과 움직임은 반짝이와 같고, 알갱이가 "부드러운 달빛 방울"(대부분) + "작은 반짝임"(약간)으로 바뀌어요
+    const moonlight = line.who === "moon" && MOON_STYLE === "moonlight";
 
-    if (line.who === "moon" && MOON_STYLE === "moonlight") {
-      addMoonlight(el);
-    } else {
-      // 캐릭터 둘레로 터져 나오는 별가루 (2겹)
-      const stars = el.querySelector(".mascot-stars");
-      const N = 36;
-      for (let i = 0; i < N; i++) {
-        const a = (i / N) * Math.PI * 2 + rnd(0, 0.3);
-        const r = i % 2 ? rnd(70, 120) : rnd(120, 190);
-        const star = document.createElement("span");
-        star.className = "mascot-star";
-        star.textContent = ["✦", "✧", "✦", "★", "·"][i % 5];
-        star.style.cssText =
-          `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;` +
-          `--s:${rnd(0.8, 1.7).toFixed(2)};--z:${Math.round(rnd(14, 30))}px;` +
-          `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(60, 450))}ms`;
-        stars.appendChild(star);
-      }
-
-      // 화면 곳곳에서 반짝이는 별 (배경 전체가 반짝)
-      const glitter = document.createElement("div");
-      glitter.className = "mascot-glitter";
-      glitter.setAttribute("aria-hidden", "true");
-      for (let i = 0; i < 34; i++) {
-        const g = document.createElement("span");
-        g.className = "mascot-glit";
-        g.textContent = ["✦", "✧", "·", "✦"][i % 4];
-        g.style.cssText =
-          `left:${rnd(2, 96).toFixed(1)}%;top:${rnd(3, 94).toFixed(1)}%;--z:${Math.round(rnd(9, 22))}px;` +
-          `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(0, 800))}ms`;
-        glitter.appendChild(g);
-      }
-      el.appendChild(glitter);
+    // 캐릭터 둘레로 퍼져 나가는 빛 (2겹)
+    const stars = el.querySelector(".mascot-stars");
+    const N = 36;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + rnd(0, 0.3);
+      const r = i % 2 ? rnd(70, 120) : rnd(120, 190);
+      const star = document.createElement("span");
+      const orb = moonlight && i % 4 !== 0; // 4개 중 1개만 반짝임(✦), 나머지는 달빛 방울
+      star.className = orb ? "mascot-star moon-orb" : "mascot-star";
+      if (!orb) star.textContent = moonlight ? ["✦", "✧"][i % 2] : ["✦", "✧", "✦", "★", "·"][i % 5];
+      const size = orb ? rnd(7, 20) : moonlight ? rnd(11, 18) : rnd(14, 30);
+      star.style.cssText =
+        `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;` +
+        `--s:${rnd(0.8, 1.7).toFixed(2)};--z:${Math.round(size)}px;` +
+        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(60, 450))}ms`;
+      stars.appendChild(star);
     }
+
+    // 화면 곳곳에서 깜빡이는 빛 (배경 전체)
+    const glitter = document.createElement("div");
+    glitter.className = "mascot-glitter";
+    glitter.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 34; i++) {
+      const g = document.createElement("span");
+      const orb = moonlight && i % 3 !== 0;
+      g.className = orb ? "mascot-glit moon-orb" : "mascot-glit";
+      if (!orb) g.textContent = moonlight ? "✦" : ["✦", "✧", "·", "✦"][i % 4];
+      const size = orb ? rnd(4, 11) : moonlight ? rnd(8, 14) : rnd(9, 22);
+      g.style.cssText =
+        `left:${rnd(2, 96).toFixed(1)}%;top:${rnd(3, 94).toFixed(1)}%;--z:${Math.round(size)}px;` +
+        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(0, 800))}ms`;
+      glitter.appendChild(g);
+    }
+    el.appendChild(glitter);
 
     document.body.appendChild(el);
     // 해(아침 인사)는 약 1.9초, 달(잠자리)은 여유 있게 0.5초 더 오래 머물러요
     const total = ms ?? (line.who === "moon" ? 2450 : 1950);
     hideTimer = setTimeout(() => el.remove(), total + 50);
   }, delay);
-}
-
-/**
- * 달빛 연출: 위에서 내려오는 은은한 빛줄기 + 캐릭터에서 퍼지는 달빛 물결 + 천천히 떠오르는 빛 알갱이.
- * 색은 크림색·연노랑·흰색만 써요. (스타일은 screens.css의 .moonlight 부분)
- */
-function addMoonlight(el) {
-  const rnd = (min, max) => min + Math.random() * (max - min);
-  const art = el.querySelector(".mascot-art");
-
-  // 캐릭터 둘레로 번지는 달빛 물결 (살며시 두 번)
-  const rings = document.createElement("div");
-  rings.className = "moon-rings";
-  rings.setAttribute("aria-hidden", "true");
-  [0, 380].forEach((d) => {
-    const r = document.createElement("span");
-    r.className = "moon-ring";
-    r.style.setProperty("--d", `${650 + d}ms`);
-    rings.appendChild(r);
-  });
-  art.insertBefore(rings, art.firstChild);
-
-  const layer = document.createElement("div");
-  layer.className = "moonlight";
-  layer.setAttribute("aria-hidden", "true");
-
-  const beam = document.createElement("div");
-  beam.className = "moon-beam";
-  layer.appendChild(beam);
-
-  // 천천히 떠오르며 깜빡이는 빛 알갱이
-  const TONES = ["#fff6d6", "#fffdf2", "#ffe9a0", "#f6e5ae"];
-  for (let i = 0; i < 22; i++) {
-    const m = document.createElement("span");
-    m.className = "moon-mote";
-    const size = rnd(3, 8);
-    m.style.cssText =
-      `left:${rnd(8, 92).toFixed(1)}%;top:${rnd(22, 84).toFixed(1)}%;width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;` +
-      `--c:${TONES[i % TONES.length]};--d:${Math.floor(rnd(0, 900))}ms;--rise:${Math.round(rnd(26, 60))}px`;
-    layer.appendChild(m);
-  }
-  el.appendChild(layer);
 }
