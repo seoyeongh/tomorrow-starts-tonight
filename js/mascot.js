@@ -36,7 +36,7 @@ export function flushMascot(delay = 250) {
   if (k) showMascot(k, { delay });
 }
 
-export function showMascot(kind, { delay = 0, ms = 3000 } = {}) {
+export function showMascot(kind, { delay = 0, ms = 3100 } = {}) {
   const m = MASCOTS[kind];
   if (!m) return;
   clearTimeout(hideTimer);
@@ -48,22 +48,41 @@ export function showMascot(kind, { delay = 0, ms = 3000 } = {}) {
     el.innerHTML = `<div class="mascot-art">${m.who === "moon" ? MOON : SUN}<div class="mascot-stars" aria-hidden="true"></div></div><p class="mascot-text"></p>`;
     el.querySelector(".mascot-text").textContent = m.text;
 
-    // 캐릭터 둘레로 퍼지는 별가루
+    const COLORS = ["#f6e5ae", "#fff6d6", "#ffd98a", "#ffc9d6", "#d9e6ff"]; // 금빛 · 흰빛 · 살구 · 연분홍 · 연하늘
+    const rnd = (min, max) => min + Math.random() * (max - min);
+
+    // 캐릭터 둘레로 터져 나오는 별가루 (2겹)
     const stars = el.querySelector(".mascot-stars");
-    const N = 14;
+    const N = 36;
     for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + Math.random() * 0.4;
-      const r = 62 + Math.random() * 46;
-      const s = document.createElement("span");
-      s.className = "mascot-star";
-      s.textContent = ["✦", "✧", "✦", "·"][i % 4];
-      s.style.cssText =
+      const a = (i / N) * Math.PI * 2 + rnd(0, 0.3);
+      const r = i % 2 ? rnd(70, 120) : rnd(120, 190);
+      const star = document.createElement("span");
+      star.className = "mascot-star";
+      star.textContent = ["✦", "✧", "✦", "★", "·"][i % 5];
+      star.style.cssText =
         `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;` +
-        `--s:${(0.7 + Math.random() * 0.9).toFixed(2)};--d:${150 + Math.floor(Math.random() * 600)}ms`;
-      stars.appendChild(s);
+        `--s:${rnd(0.8, 1.7).toFixed(2)};--z:${Math.round(rnd(14, 30))}px;` +
+        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(100, 900))}ms`;
+      stars.appendChild(star);
     }
 
+    // 화면 곳곳에서 반짝이는 별 (배경 전체가 반짝)
+    const glitter = document.createElement("div");
+    glitter.className = "mascot-glitter";
+    glitter.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 34; i++) {
+      const g = document.createElement("span");
+      g.className = "mascot-glit";
+      g.textContent = ["✦", "✧", "·", "✦"][i % 4];
+      g.style.cssText =
+        `left:${rnd(2, 96).toFixed(1)}%;top:${rnd(3, 94).toFixed(1)}%;--z:${Math.round(rnd(9, 22))}px;` +
+        `--c:${COLORS[i % COLORS.length]};--d:${Math.floor(rnd(0, 1300))}ms`;
+      glitter.appendChild(g);
+    }
+    el.appendChild(glitter);
+
     document.body.appendChild(el);
-    hideTimer = setTimeout(() => el.remove(), ms + 200);
+    hideTimer = setTimeout(() => el.remove(), ms + 300);
   }, delay);
 }
