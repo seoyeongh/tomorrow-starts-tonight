@@ -1,7 +1,7 @@
 import { renderHome } from "./screens/home.js";
 import { renderCompare } from "./screens/compare.js";
 import { renderSound } from "./screens/sound.js";
-import { renderPlaceholder } from "./screens/placeholder.js";
+import { renderLog } from "./screens/log.js";
 
 const screen = document.getElementById("screen");
 const tabs = [...document.querySelectorAll(".tab")];
@@ -10,7 +10,7 @@ const SCREENS = {
   home: () => renderHome(screen, { go }),
   compare: () => renderCompare(screen, { go }),
   sound: () => renderSound(screen, { go }),
-  log: () => renderPlaceholder(screen, "아침 컨디션 기록", "일어난 뒤 컨디션을 1~5점으로 남겨요.", "다음 단계에서 구현됩니다"),
+  log: () => renderLog(screen, { go }),
 };
 
 let current = "home";

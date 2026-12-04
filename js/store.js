@@ -10,6 +10,7 @@ const DEFAULTS = {
   customMin: 480, // 비교 탭의 "직접 선택" 값 (8시간)
   useCustom: false, // 직접 선택 카드가 선택된 상태인지
   sound: null, // 사운드 믹서 설정 (켜짐/음량/타이머). null이면 기본값
+  logs: [], // 아침 컨디션 기록 [{ date, mood, note, sleepMin, bed, wake }]
   confirmed: null, // { bed, wake, sleepMin } 사용자가 "정하기"를 누른 계획
 };
 
