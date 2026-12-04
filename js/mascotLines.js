@@ -3,17 +3,17 @@
 // 멘트를 바꾸거나 늘리고 싶으면 이 파일의 목록만 고치면 돼요. {bed} 는 취침 시각으로 바뀌어요.
 
 export const LINES = {
-  // 수면 계획을 정했을 때 (달)
+  // 수면 계획을 정했을 때 (달). 계획을 평가하지 않고, 하루를 토닥이는 위로가 앞에 와요. 10분 전 안내 약속은 작은 글씨로.
   plan: {
     normal: [
-      { text: "{bed}에 만나요! 10분 전에 알려드릴게요", sub: "내일의 나를 위한 좋은 선택이에요", face: "happy" },
-      { text: "계획 완료! 10분 전에 살짝 불러 드릴게요", sub: "오늘 밤은 제가 곁에서 도울게요", face: "wink" },
-      { text: "{bed} 취침으로 정했어요. 10분 전에 알려드릴게요!", sub: "푹 잘 수 있을 거예요", face: "sleepy" },
-      { text: "좋은 계획이에요! 잠들 시간 10분 전에 알려드릴게요", sub: "", face: "happy" },
+      { text: "오늘 하루도 정말 수고했어요", sub: "{bed}에 만나요. 10분 전에 알려드릴게요", face: "happy" },
+      { text: "고생 많았어요. 이제 편히 쉴 준비를 해요", sub: "10분 전에 살짝 알려드릴게요", face: "sleepy" },
+      { text: "토닥토닥, 오늘도 잘 해냈어요", sub: "푹 쉴 수 있게 10분 전에 알려드릴게요", face: "happy" },
+      { text: "오늘 하루, 애썼어요", sub: "{bed}까지 편하게 있어요. 10분 전에 알려드릴게요", face: "sleepy" },
     ],
     late: [
-      { text: "{bed}에 잘 수 있게 도울게요. 10분 전에 알려드릴게요", sub: "조금 늦었지만 지금부터 천천히 쉬어 봐요", face: "sleepy" },
-      { text: "늦은 시간에도 계획을 세웠네요, 멋져요!", sub: "10분 전에 알려드릴게요", face: "wink" },
+      { text: "늦은 시간까지 애썼어요. 토닥토닥", sub: "{bed}에 잘 수 있게 10분 전에 알려드릴게요", face: "sleepy" },
+      { text: "오늘도 고생 많았어요. 이제 쉬어도 괜찮아요", sub: "10분 전에 알려드릴게요", face: "happy" },
     ],
   },
   // 사운드를 틀었을 때 / 안내 카드에서 사운드로 넘어왔을 때 (달)
@@ -22,6 +22,7 @@ export const LINES = {
       { text: "오늘 하루도 고생 많았어요. 잘 자요, 좋은 꿈 꿔요", sub: "", face: "sleepy" },
       { text: "편안한 소리와 함께 스르르 잠들어요", sub: "잘 자요", face: "sleepy" },
       { text: "오늘도 수고했어요. 내일 아침에 만나요", sub: "잘 자요 ☾", face: "happy" },
+      { text: "토닥토닥, 오늘도 잘 버텼어요", sub: "편안하게 잘 자요", face: "sleepy" },
       { text: "눈을 감고 천천히 숨을 쉬어 봐요", sub: "잘 자요, 좋은 꿈 꿔요", face: "sleepy" },
     ],
     late: [
@@ -104,7 +105,7 @@ export function pickLine(kind, ctx = {}, rand = Math.random) {
   if (kind === "plan") {
     const late = hour >= 0 && hour < 5;
     // 취침 시각을 모르면 {bed}가 들어간 멘트는 빼요
-    const pool = LINES.plan[late ? "late" : "normal"].filter((l) => ctx.bed || !l.text.includes("{bed}"));
+    const pool = LINES.plan[late ? "late" : "normal"].filter((l) => ctx.bed || !(l.text + l.sub).includes("{bed}"));
     const pick = choose(`plan-${late}`, pool, rand);
     return { who: "moon", text: fill(pick.text), sub: fill(pick.sub), face: pick.face };
   }

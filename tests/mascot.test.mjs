@@ -11,8 +11,14 @@ check("시간대 구분", () => {
   assert.equal(periodOf(7), "dawn"); assert.equal(periodOf(13), "day"); assert.equal(periodOf(22), "evening");
   assert.equal(periodOf(0), "late"); assert.equal(periodOf(4), "late"); assert.equal(periodOf(5), "dawn");
 });
-check("계획 멘트: 취침 시각이 들어감", () => assert.ok(Object.values(LINES.plan).flat().some((l) => l.text.includes("{bed}"))
-  && !pickLine("plan", { hour: 21, bed: "23:30" }, () => 0).text.includes("{bed}")));
+check("계획 멘트: 취침 시각 자리({bed})가 멘트에 있음", () =>
+  assert.ok(Object.values(LINES.plan).flat().some((l) => (l.text + l.sub).includes("{bed}"))));
+check("취침 시각을 모르면 {bed} 멘트를 건너뜀", () => {
+  for (let i = 0; i < 30; i++) {
+    const r = pickLine("plan", { hour: 21 }, () => (i % 5) / 5);
+    assert.ok(!(r.text + r.sub).includes("{bed}") && !(r.text + r.sub).includes("잘 시간"), r.text + r.sub);
+  }
+});
 check("계획 멘트: 모든 멘트에 '10분 전' 포함", () => assert.ok(Object.values(LINES.plan).flat().every((l) => (l.text + l.sub).includes("10분 전"))));
 check("계획 멘트: {bed}가 남지 않고 취침 시각으로 바뀜", () => {
   let withBed = 0;
@@ -62,4 +68,14 @@ check("연속 기록 일수 계산", () => {
   assert.equal(streakDays(logs, "2026-12-05"), 0);
   assert.equal(streakDays([L("2026-12-04")], "2026-12-04"), 1);
 });
+check("계획 멘트는 계획을 평가하지 않고 위로함", () => {
+  for (const l of Object.values(LINES.plan).flat()) {
+    assert.ok(!l.text.includes("계획"), l.text);
+    assert.ok(/수고|고생|애썼|토닥|잘 해냈/.test(l.text), l.text);
+  }
+});
+check("계획 멘트는 큰 글씨가 위로, 10분 전 약속은 작은 글씨", () =>
+  assert.ok(Object.values(LINES.plan).flat().every((l) => l.sub.includes("10분 전"))));
+check("달(잠자리) 멘트에 토닥토닥이 포함된 것이 있음", () =>
+  assert.ok(JSON.stringify(LINES.goodnight).includes("토닥토닥") && JSON.stringify(LINES.plan).includes("토닥토닥")));
 console.log(`\n${pass}개 통과`);

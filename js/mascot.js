@@ -23,23 +23,26 @@ const MOON_FACE = {
   calm: () => eyeM(19) + eyeM(35) + arcM("M25.5 63.2q3.5 3.2 7 0", 2.2) + blushM(),
   beam: () =>
     arcM("M15.5 58.5q3.5-5.5 7 0") + arcM("M31.5 58.5q3.5-5.5 7 0") +
-    `<path d="M24.6 62.2q4.4 8 8.8 0z" fill="${INK_M}" stroke="${INK_M}" stroke-width="1.4" stroke-linejoin="round"/><ellipse cx="29" cy="66.4" rx="2.6" ry="1.5" fill="#f08a8a"/>` +
+    `<path d="M24.6 62.2q4.4 8 8.8 0z" fill="${INK_M}" stroke="${INK_M}" stroke-width="1.4" stroke-linejoin="round"/>` +
     blushM(1, 5.2, 3.5),
+  // 포근하게 웃어 주는 얼굴: 눈은 얕은 눈웃음, 입은 다문 채 넓고 부드러운 미소
+  soft: () => arcM("M15.5 58.2q3.5-4 7 0", 2.3) + arcM("M31.5 58.2q3.5-4 7 0", 2.3) + arcM("M24.6 63q4.4 4.2 8.8 0", 2.3) + blushM(0.95, 5, 3.3),
   gentle: () => arcM("M15.5 58q3.5 3.8 7 0") + arcM("M31.5 58q3.5 3.8 7 0") + arcM("M26 64q3 2.6 6 0", 2.2) + blushM(0.85),
 };
 const SUN_FACE = {
   calm: () => eyeS(40) + eyeS(56) + arcS("M44 54q4 3.8 8 0", 2.3) + blushS(),
   beam: () =>
     arcS("M35.5 47.5q4.5-6.5 9 0") + arcS("M51.5 47.5q4.5-6.5 9 0") +
-    `<path d="M41 53q7 11.5 14 0z" fill="${INK_S}" stroke="${INK_S}" stroke-width="1.5" stroke-linejoin="round"/><ellipse cx="48" cy="59.4" rx="3.7" ry="2.2" fill="#f08a8a"/>` +
+    `<path d="M41 53q7 11.5 14 0z" fill="${INK_S}" stroke="${INK_S}" stroke-width="1.5" stroke-linejoin="round"/>` +
     blushS(1, 5.8, 3.8),
   gentle: () => arcS("M35.5 46.5q4.5 4.5 9 0") + arcS("M51.5 46.5q4.5 4.5 9 0") + arcS("M44 55q4 3.4 8 0", 2.3) + blushS(),
 };
 
+// 아침의 해: 활짝(beam), 컨디션이 낮은 날은 포근한 위로(gentle). 잠자리의 달은 늘 부드러운 미소(soft)
 const finalOf = (face) => (face === "gentle" ? "gentle" : "beam");
 
-export function moonSvg(face) {
-  const end = finalOf(face);
+export function moonSvg() {
+  const end = "soft";
   return `<svg viewBox="0 0 96 96" aria-hidden="true">
   <path d="M54 14.9A36 36 0 1 0 79.8 62.3A27 27 0 0 1 54 14.9Z" fill="#ecd48c"/>
   <path d="M20 24A30 30 0 0 0 12 46" fill="none" stroke="#f7e8b4" stroke-width="3" stroke-linecap="round" opacity=".7"/>
@@ -78,7 +81,7 @@ export function showMascot(kind, { delay = 0, ms = 1950, ctx = {} } = {}) {
     const el = document.createElement("div");
     el.className = `mascot mascot-${line.who}`;
     el.setAttribute("role", "status");
-    el.innerHTML = `<div class="mascot-art">${line.who === "moon" ? moonSvg(line.face) : sunSvg(line.face)}<div class="mascot-stars" aria-hidden="true"></div></div><p class="mascot-text"></p><p class="mascot-sub"></p>`;
+    el.innerHTML = `<div class="mascot-art">${line.who === "moon" ? moonSvg() : sunSvg(line.face)}<div class="mascot-stars" aria-hidden="true"></div></div><p class="mascot-text"></p><p class="mascot-sub"></p>`;
     el.querySelector(".mascot-text").textContent = line.text;
     const sub = el.querySelector(".mascot-sub");
     sub.textContent = line.sub || "";
