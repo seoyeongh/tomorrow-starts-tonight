@@ -36,7 +36,7 @@ export function flushMascot(delay = 250) {
   if (k) showMascot(k, { delay });
 }
 
-export function showMascot(kind, { delay = 0, ms = 3200 } = {}) {
+export function showMascot(kind, { delay = 0, ms = 3000 } = {}) {
   const m = MASCOTS[kind];
   if (!m) return;
   clearTimeout(hideTimer);
@@ -45,16 +45,25 @@ export function showMascot(kind, { delay = 0, ms = 3200 } = {}) {
     const el = document.createElement("div");
     el.className = `mascot mascot-${m.who}`;
     el.setAttribute("role", "status");
-    el.innerHTML = `<div class="mascot-art">${m.who === "moon" ? MOON : SUN}</div><div class="mascot-bubble"></div>`;
-    el.querySelector(".mascot-bubble").textContent = m.text;
-    el.onclick = () => dismiss(el);
-    document.body.appendChild(el);
-    hideTimer = setTimeout(() => dismiss(el), ms);
-  }, delay);
-}
+    el.innerHTML = `<div class="mascot-art">${m.who === "moon" ? MOON : SUN}<div class="mascot-stars" aria-hidden="true"></div></div><p class="mascot-text"></p>`;
+    el.querySelector(".mascot-text").textContent = m.text;
 
-function dismiss(el) {
-  if (!el.isConnected || el.classList.contains("is-out")) return;
-  el.classList.add("is-out");
-  setTimeout(() => el.remove(), 450);
+    // 캐릭터 둘레로 퍼지는 별가루
+    const stars = el.querySelector(".mascot-stars");
+    const N = 14;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2 + Math.random() * 0.4;
+      const r = 62 + Math.random() * 46;
+      const s = document.createElement("span");
+      s.className = "mascot-star";
+      s.textContent = ["✦", "✧", "✦", "·"][i % 4];
+      s.style.cssText =
+        `--dx:${(Math.cos(a) * r).toFixed(0)}px;--dy:${(Math.sin(a) * r).toFixed(0)}px;` +
+        `--s:${(0.7 + Math.random() * 0.9).toFixed(2)};--d:${150 + Math.floor(Math.random() * 600)}ms`;
+      stars.appendChild(s);
+    }
+
+    document.body.appendChild(el);
+    hideTimer = setTimeout(() => el.remove(), ms + 200);
+  }, delay);
 }

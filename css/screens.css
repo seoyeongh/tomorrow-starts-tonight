@@ -297,33 +297,47 @@
   .sparkle-glow { animation-duration: 0.4s; }
 }
 
-/* 달/해 캐릭터 안내 */
+/* 달/해 캐릭터 인사: 화면 가운데에 나와서 인사하고 들어가요 (배경 상자 없음, 터치는 통과) */
 .mascot {
-  position: fixed; left: 50%; z-index: 50;
-  bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 14px);
-  display: flex; align-items: center; gap: 10px;
-  width: max-content; max-width: calc(100vw - 32px);
-  padding: 8px 18px 8px 10px;
-  background: rgba(27, 34, 51, 0.96); border: 1px solid var(--gold); border-radius: 999px;
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5), 0 0 22px rgba(201, 178, 124, 0.25);
-  transform: translateX(-50%); cursor: pointer;
-  animation: mascot-in 0.45s cubic-bezier(.2, 1.4, .4, 1) both;
+  position: fixed; left: 50%; top: 46%; z-index: 50;
+  display: flex; flex-direction: column; align-items: center; gap: 10px;
+  width: max-content; max-width: calc(100vw - 40px);
+  transform: translate(-50%, -50%); pointer-events: none;
 }
-.mascot.is-out { animation: mascot-out 0.45s ease-in both; }
-.mascot-art { width: 52px; height: 52px; flex: none; animation: mascot-bob 1.6s ease-in-out 0.4s infinite; }
+.mascot-art {
+  position: relative; width: 132px; height: 132px;
+  filter: drop-shadow(0 0 14px rgba(241, 223, 168, 0.65)) drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  animation: mascot-pop 0.7s cubic-bezier(.2, 1.5, .4, 1) both, mascot-wave 0.9s ease-in-out 0.75s 2, mascot-leave 0.5s ease-in 2.5s forwards;
+}
 .mascot-art svg { width: 100%; height: 100%; display: block; }
-.mascot-bubble { font-size: 15px; color: var(--ivory); word-break: keep-all; }
-.mascot-sun .mascot-bubble { color: #ffe9b0; }
-@keyframes mascot-in {
-  from { opacity: 0; transform: translate(-50%, 18px) scale(0.7); }
-  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.mascot-text {
+  font-size: 18px; text-align: center; word-break: keep-all; color: #fff3cf;
+  text-shadow: 0 0 12px rgba(201, 178, 124, 0.9), 0 2px 8px rgba(0, 0, 0, 0.85);
+  animation: mascot-text-in 0.45s ease-out 0.45s both, mascot-text-out 0.4s ease-in 2.5s forwards;
 }
-@keyframes mascot-out {
-  from { opacity: 1; transform: translate(-50%, 0) scale(1); }
-  to   { opacity: 0; transform: translate(-50%, -10px) scale(0.92); }
+.mascot-sun .mascot-text { color: #ffe9b0; }
+.mascot-stars { position: absolute; left: 50%; top: 66px; width: 0; height: 0; }
+.mascot-star {
+  position: absolute; left: 0; top: 0; color: #f6e5ae; font-size: 18px; line-height: 1; opacity: 0;
+  text-shadow: 0 0 10px rgba(232, 214, 160, 0.95);
+  animation: mascot-star 1.5s ease-out var(--d, 0ms) both;
 }
-@keyframes mascot-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }
+@keyframes mascot-pop {
+  0%   { opacity: 0; transform: translateY(40px) scale(0.2) rotate(-18deg); }
+  60%  { opacity: 1; transform: translateY(-6px) scale(1.12) rotate(6deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+@keyframes mascot-wave { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-9deg) translateY(-3px); } 75% { transform: rotate(9deg) translateY(-3px); } }
+@keyframes mascot-leave { to { opacity: 0; transform: translateY(30px) scale(0.2) rotate(14deg); } }
+@keyframes mascot-text-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes mascot-text-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes mascot-star {
+  0%   { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(0deg); }
+  30%  { opacity: 1; transform: translate(calc(-50% + var(--dx) * 0.55), calc(-50% + var(--dy) * 0.55)) scale(var(--s)) rotate(70deg); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2) rotate(160deg); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .mascot, .mascot.is-out { animation-duration: 0.2s; }
-  .mascot-art { animation: none; }
+  .mascot-art { animation: mascot-text-in 0.3s ease-out both, mascot-leave 0.3s ease-in 2.5s forwards; }
+  .mascot-text { animation: mascot-text-in 0.3s ease-out both, mascot-text-out 0.3s ease-in 2.5s forwards; }
+  .mascot-stars { display: none; }
 }
