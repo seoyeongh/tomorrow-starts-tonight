@@ -257,9 +257,11 @@
 }
 
 /* 기록 백업 */
-.io-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
-.io-grid .btn { padding: 0 var(--space-2); }
-.io-grid .btn.is-open { border-color: var(--gold); color: var(--gold); }
+.io-group { margin-bottom: var(--space-3); }
+.io-label { font-size: 13px; color: var(--ivory-faint); margin: 0 0 6px; }
+.io-pair { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.io-group .btn { padding: 0 var(--space-2); }
+#io-help.is-open { border-color: var(--gold); color: var(--gold); }
 .io-guide { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--card-line); }
 .io-guide h3 { font-size: 14px; font-weight: 600; color: var(--gold); margin: 0 0 4px; }
 .io-guide p { font-size: 13px; color: var(--ivory-dim); margin: 0 0 var(--space-3); line-height: 1.6; word-break: keep-all; }
