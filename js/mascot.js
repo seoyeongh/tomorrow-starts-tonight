@@ -87,7 +87,7 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
     sub.textContent = line.sub || "";
     sub.hidden = !line.sub;
 
-    const COLORS = ["#f6e5ae", "#fff6d6", "#ffd98a", "#ffc9d6", "#d9e6ff"]; // 금빛 · 흰빛 · 살구 · 연분홍 · 연하늘
+    const COLORS = ["#f6e5ae", "#fff6d6", "#ffd98a", "#fffdf2", "#ffe9a0"]; // 노란빛과 흰빛만 (금빛 · 아이보리 · 진한 노랑 · 순백 · 연노랑)
     const rnd = (min, max) => min + Math.random() * (max - min);
 
     // 캐릭터 둘레로 터져 나오는 별가루 (2겹)
