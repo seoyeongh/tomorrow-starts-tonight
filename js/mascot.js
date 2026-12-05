@@ -4,7 +4,7 @@ import { getState } from "./store.js";
 import { formatTime } from "./sleepMath.js";
 import { pickLine } from "./mascotLines.js";
 
-// 밤(달)의 빛 연출. "moonlight" = 가로등이 켜지고 달빛이 비추는 불빛 + 반짝임은 아주 조금, "sparkle" = 예전의 반짝이. 마음에 안 들면 이 한 줄만 바꾸세요.
+// 밤(달)의 빛 연출. "moonlight" = 달 뒤에서 따뜻하게 퍼지는 달빛 + 반짝임은 아주 조금, "sparkle" = 예전의 반짝이. 마음에 안 들면 이 한 줄만 바꾸세요.
 // (아침의 해는 늘 반짝이예요)
 export const MOON_STYLE = "moonlight";
 
@@ -93,13 +93,13 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
 
     const COLORS = ["#f6e5ae", "#fff6d6", "#ffd98a", "#fffdf2", "#ffe9a0"]; // 노란빛과 흰빛만 (금빛 · 아이보리 · 진한 노랑 · 순백 · 연노랑)
     const rnd = (min, max) => min + Math.random() * (max - min);
-    // 밤(달): 별가루 대신 "불빛"이 중심 (가로등 + 달빛). 반짝임은 아주 조금만 섞어요
+    // 밤(달): 별가루 대신 달 뒤의 따뜻한 달빛이 중심. 반짝임은 아주 조금만 섞어요
     const moonlight = line.who === "moon" && MOON_STYLE === "moonlight";
-    if (moonlight) addLampLight(el);
+    if (moonlight) addMoonGlow(el);
 
     // 캐릭터 둘레로 퍼져 나가는 반짝임 (달빛 모드에서는 7개만)
     const stars = el.querySelector(".mascot-stars");
-    const N = moonlight ? 7 : 36;
+    const N = moonlight ? 4 : 36;
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2 + rnd(0, 0.3);
       const r = i % 2 ? rnd(70, 120) : rnd(120, 190);
@@ -118,7 +118,7 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
     const glitter = document.createElement("div");
     glitter.className = "mascot-glitter";
     glitter.setAttribute("aria-hidden", "true");
-    const G = moonlight ? 5 : 34;
+    const G = moonlight ? 3 : 34;
     for (let i = 0; i < G; i++) {
       const g = document.createElement("span");
       g.className = "mascot-glit";
@@ -138,20 +138,12 @@ export function showMascot(kind, { delay = 0, ms, ctx = {} } = {}) {
   }, delay);
 }
 
-// 가로등 한 개 (그림은 왼쪽 기준, 오른쪽은 CSS로 뒤집어 써요)
-const LAMP_SVG = `<svg viewBox="0 0 44 132" aria-hidden="true">
-  <path d="M20 132V30Q20 12 34 12" fill="none" stroke="#3b4666" stroke-width="3.2" stroke-linecap="round"/>
-  <path d="M26 14h18l-4-6H30z" fill="#3b4666"/><rect x="29" y="14" width="12" height="11" rx="2" fill="#ffe7a8"/>
-  <circle cx="35" cy="19" r="4" fill="#fffbe8"/></svg>`;
-
-/** 가로등이 깜빡이며 켜지고, 위에서 달빛이 곧게 내려와 캐릭터를 비추는 불빛 (스타일은 screens.css의 .lamplight) */
-function addLampLight(el) {
-  const layer = document.createElement("div");
-  layer.className = "lamplight";
-  layer.setAttribute("aria-hidden", "true");
-  layer.innerHTML =
-    `<div class="moon-beam"></div><div class="light-pool"></div>` +
-    `<div class="lamp lamp-l"><div class="lamp-glow"></div>${LAMP_SVG}</div>` +
-    `<div class="lamp lamp-r"><div class="lamp-glow"></div>${LAMP_SVG}</div>`;
-  el.appendChild(layer);
+/** 달 바로 뒤에서 은은하고 따뜻하게 퍼지는 달빛 (가로등 불빛처럼 부드럽게 숨 쉬듯, 반짝이지 않아요) */
+function addMoonGlow(el) {
+  const art = el.querySelector(".mascot-art");
+  const glow = document.createElement("div");
+  glow.className = "moon-glow";
+  glow.setAttribute("aria-hidden", "true");
+  glow.innerHTML = '<span class="mg-outer"></span><span class="mg-inner"></span>';
+  art.insertBefore(glow, art.firstChild);
 }
