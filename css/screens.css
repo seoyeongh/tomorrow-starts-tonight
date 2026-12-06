@@ -486,3 +486,11 @@
 @media (prefers-reduced-motion: reduce) { .mg-outer, .mg-inner { animation: mg-in 0.3s ease-out forwards; } }
 
 .mascot-moon .mascot-art::before { display: none; }
+
+/* 알람 안내 */
+.alarm-box { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--card-line); }
+.alarm-title { font-size: 14px; color: var(--gold); margin-bottom: 4px; }
+.alarm-sub { font-size: 12px; color: var(--ivory-faint); line-height: 1.6; word-break: keep-all; margin-bottom: var(--space-2); }
+.alarm-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.alarm-list li { font-size: 13px; color: var(--ivory-dim); display: flex; align-items: baseline; gap: 10px; }
+.alarm-list span { font-family: var(--font-brand); font-size: 17px; color: var(--ivory); min-width: 52px; font-variant-numeric: tabular-nums; }

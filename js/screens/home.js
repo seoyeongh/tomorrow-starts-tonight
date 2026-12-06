@@ -63,7 +63,7 @@ export function renderHome(root, ctx) {
 /* ---------- 취침 전 안내 (정해진 계획의 취침 시간 기준) ---------- */
 let routineTimer = null;
 
-function routineHtml(bed) {
+function routineHtml(bed, wake) {
   const r = routineStatus(bed, nowMinutes());
   const head =
     r.activeIndex === 2
@@ -89,7 +89,16 @@ function routineHtml(bed) {
         </li>`
         )
         .join("")}
-    </ol>`;
+    </ol>
+    <div class="alarm-box">
+      <p class="alarm-title">⏰ 폰 알람을 맞춰 두세요</p>
+      <p class="alarm-sub">앱이 닫혀 있으면 알림을 보낼 수 없어서, 폰의 알람(시계 앱)에 직접 등록해 두면 안전해요.</p>
+      <ul class="alarm-list">
+        <li><span>${formatTime(bed - 30)}</span>수면 준비 시작 (취침 30분 전)</li>
+        <li><span>${formatTime(bed - 10)}</span>사운드 고르기 (취침 10분 전)</li>
+        <li><span>${formatTime(wake)}</span>기상</li>
+      </ul>
+    </div>`;
 }
 
 function startRoutine(root, ctx, s) {
@@ -99,7 +108,7 @@ function startRoutine(root, ctx, s) {
   if (!box || !s.confirmed) return;
 
   const draw = () => {
-    box.innerHTML = routineHtml(s.confirmed.bed);
+    box.innerHTML = routineHtml(s.confirmed.bed, s.confirmed.wake);
     const go = box.querySelector("[data-routine-go]");
     if (go)
       go.onclick = () => {
