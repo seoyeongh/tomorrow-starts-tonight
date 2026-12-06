@@ -4,9 +4,16 @@ import { nowMinutes } from "../routine.js";
 import { PRESETS } from "./compare.js";
 
 const LATENCY_OPTIONS = [0, 10, 15, 20, 30];
+// 기본은 6 / 7시간 30분 / 9시간. 위 화살표를 누르면 더 짧은 쪽, 아래 화살표를 누르면 더 긴 쪽 선택지가 하나씩 나와요 (4~12시간 범위)
+const SHORTER = [270, 240]; // 4시간 30분, 4시간
+const LONGER = [630, 720]; // 10시간 30분, 12시간
+let showShort = 0;
+let showLong = 0;
 
 /** 앱을 열면 가장 먼저 나오는 선택 화면 */
 export function renderStart(root, ctx) {
+  showShort = 0;
+  showLong = 0;
   const s = getState();
   root.innerHTML = `
     <p class="brand">Tomorrow starts tonight.</p>
@@ -39,14 +46,16 @@ export function renderNow(root, ctx) {
       ${LATENCY_OPTIONS.map((v) => `<button class="chip ${v === s.latency ? "is-sel" : ""}" role="radio" aria-checked="${v === s.latency}" data-lat="${v}">${v === 0 ? "바로" : v + "분"}</button>`).join("")}
     </div>
     <h2 class="section-label" style="margin-top:var(--space-4)">이때 일어나면 개운해요</h2>
+    <button class="btn more-btn" data-more="short" ${showShort >= SHORTER.length ? "disabled" : ""}>▲ 더 짧게 자려면</button>
     <div class="cmp-list">
-      ${PRESETS.map((m) => `
+      ${[...SHORTER.slice(0, showShort).reverse(), ...PRESETS, ...LONGER.slice(0, showLong)].map((m) => `
         <button class="cmp-card" data-min="${m}">
           <div class="cmp-head"><span class="cmp-title">${formatDuration(m)} 자면</span></div>
           <div class="cmp-bed"><small>☀ 기상</small><strong>${formatTime(wakeFromNow(now, m, s.latency))}</strong></div>
           <p class="cmp-note">${s.latency ? `잠드는 시간 ${s.latency}분 포함` : "바로 잠든다고 계산"}</p>
         </button>`).join("")}
     </div>
+    <button class="btn more-btn" data-more="long" ${showLong >= LONGER.length ? "disabled" : ""}>▼ 더 길게 자려면</button>
     <p class="plan-note">누르면 그 기상 시간으로 수면 계획 화면이 열려요.</p>
     <div class="actions"><button class="btn btn-ghost" data-back>← 처음으로</button></div>
   `;
@@ -62,6 +71,15 @@ export function renderNow(root, ctx) {
       const cur = getState();
       update({ sleepMin: m, useCustom: false, useManualWake: true, manualWake: formatTime(wakeFromNow(nowMinutes(), m, cur.latency)) });
       ctx.go("home");
+    };
+  });
+  root.querySelectorAll("[data-more]").forEach((b) => {
+    b.onclick = () => {
+      if (b.dataset.more === "short") showShort = Math.min(SHORTER.length, showShort + 1);
+      else showLong = Math.min(LONGER.length, showLong + 1);
+      const y = window.scrollY;
+      renderNow(root, ctx);
+      window.scrollTo(0, y);
     };
   });
   root.querySelector("[data-back]").onclick = () => ctx.go("start");

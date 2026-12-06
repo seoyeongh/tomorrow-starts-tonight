@@ -503,3 +503,6 @@
 .start-ico { font-size: 34px; color: var(--gold); width: 44px; text-align: center; flex: none; }
 .start-txt strong { display: block; font-size: 18px; font-weight: 600; margin-bottom: 4px; }
 .start-txt small { display: block; font-size: 13px; color: var(--ivory-dim); line-height: 1.5; word-break: keep-all; }
+
+.more-btn { margin: var(--space-2) 0; min-height: 44px; font-size: 14px; font-weight: 500; color: var(--ivory-dim); }
+.more-btn:disabled { opacity: 0.35; }
