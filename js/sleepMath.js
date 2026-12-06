@@ -81,6 +81,11 @@ export function calcPlan(state) {
   return { ok: true, wake, bed: calcBed(wake, sleepMin, latency), sleepMin, latency, driver };
 }
 
+/** 지금 누우면(잠드는 시간 포함) 목표 수면 시간 뒤의 기상 시각. 90분 주기가 아니라 수면 시간 선택지 기준 */
+export function wakeFromNow(nowMin, sleepMin, latencyMin = 0) {
+  return mod(nowMin + latencyMin + sleepMin);
+}
+
 /** 비교 탭용: 여러 수면 시간 각각의 취침 시각 계산. 반환: [{ sleepMin, bed }] */
 export function compareOptions(wakeMin, latency, mins) {
   return mins.map((m) => ({ sleepMin: m, bed: calcBed(wakeMin, m, latency) }));
