@@ -1,6 +1,9 @@
 // 캘린더에 "취침 10분 전" 알림 넣기 (서버 없이 .ics 파일을 만들어 폰의 캘린더로 보내요)
 import { formatTime } from "./sleepMath.js";
 
+// 배포 주소를 바꾸면 여기만 고치세요
+export const SITE_URL = "https://seoyeongh.github.io/tomorrow-starts-tonight/";
+
 const pad = (n) => String(n).padStart(2, "0");
 
 /** Date -> "20261207T225000" (기기의 현지 시각, 시간대 표시 없음 = 폰의 시간대를 따라가요) */
@@ -34,7 +37,8 @@ export function buildIcs(bedMin, now = new Date()) {
     `DTSTART:${icsLocal(start)}`,
     `DTEND:${icsLocal(end)}`,
     `SUMMARY:취침 10분 전 · 수면 준비`,
-    `DESCRIPTION:${formatTime(bedMin)}에 잘 수 있게 화면을 줄이고 편히 쉴 준비를 해요.`,
+    `DESCRIPTION:${formatTime(bedMin)}에 잘 수 있게 화면을 줄이고 편히 쉴 준비를 해요.\\n사운드 고르러 가기: ${SITE_URL}`,
+    `URL:${SITE_URL}`,
     "BEGIN:VALARM",
     "ACTION:DISPLAY",
     "DESCRIPTION:취침 10분 전이에요",

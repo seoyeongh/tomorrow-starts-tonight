@@ -8,4 +8,5 @@ c("이미 지났으면 내일로",()=>assert.equal(icsLocal(nextAlertTime(20*60+
 c("자정 넘는 취침 00:05 → 전날 23:55",()=>assert.equal(icsLocal(nextAlertTime(5,now)),"20261207T235500"));
 c("월말 넘김",()=>assert.equal(icsLocal(nextAlertTime(5,new Date(2026,11,31,23,58))),"20270101T235500".replace("20270101","20270101")));
 c("ics 필수 항목과 알림(TRIGGER:PT0M)",()=>{const t=buildIcs(23*60,now);for(const k of["BEGIN:VCALENDAR","BEGIN:VEVENT","DTSTART:20261207T225000","BEGIN:VALARM","TRIGGER:PT0M","END:VCALENDAR"])assert.ok(t.includes(k),k);assert.ok(t.includes("\r\n"));});
+c("일정에 사이트 주소(URL, 설명)가 들어감",()=>{const t=buildIcs(23*60,now);assert.ok(t.includes("URL:https://seoyeongh.github.io/tomorrow-starts-tonight/"));assert.ok(t.split("DESCRIPTION:")[1].includes("https://seoyeongh"));});
 console.log(`${p}개 통과`);
