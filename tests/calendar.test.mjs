@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import { icsLocal, nextAlertTime, buildIcs } from "../js/calendar.js";
+let p=0; const c=(n,f)=>{try{f();p++;console.log("PASS",n)}catch(e){console.log("FAIL",n,e.message);process.exitCode=1}};
+const now=new Date(2026,11,7,20,0,0);
+c("icsLocal 형식",()=>assert.equal(icsLocal(new Date(2026,11,7,22,50)),"20261207T225000"));
+c("오늘 이후면 오늘로 (취침 23:00 → 22:50)",()=>assert.equal(icsLocal(nextAlertTime(23*60,now)),"20261207T225000"));
+c("이미 지났으면 내일로",()=>assert.equal(icsLocal(nextAlertTime(20*60+5,now)),"20261208T195500"));
+c("자정 넘는 취침 00:05 → 전날 23:55",()=>assert.equal(icsLocal(nextAlertTime(5,now)),"20261207T235500"));
+c("월말 넘김",()=>assert.equal(icsLocal(nextAlertTime(5,new Date(2026,11,31,23,58))),"20270101T235500".replace("20270101","20270101")));
+c("ics 필수 항목과 알림(TRIGGER:PT0M)",()=>{const t=buildIcs(23*60,now);for(const k of["BEGIN:VCALENDAR","BEGIN:VEVENT","DTSTART:20261207T225000","BEGIN:VALARM","TRIGGER:PT0M","END:VCALENDAR"])assert.ok(t.includes(k),k);assert.ok(t.includes("\r\n"));});
+console.log(`${p}개 통과`);

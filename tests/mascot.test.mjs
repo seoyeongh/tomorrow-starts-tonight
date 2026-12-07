@@ -19,7 +19,7 @@ check("취침 시각을 모르면 {bed} 멘트를 건너뜀", () => {
     assert.ok(!(r.text + r.sub).includes("{bed}") && !(r.text + r.sub).includes("잘 시간"), r.text + r.sub);
   }
 });
-check("계획 멘트: 모든 멘트에 '10분 전' 포함", () => assert.ok(Object.values(LINES.plan).flat().every((l) => (l.text + l.sub).includes("10분 전"))));
+check("계획 멘트: 모든 멘트가 알람 설정을 안내", () => assert.ok(Object.values(LINES.plan).flat().every((l) => (l.text + l.sub).includes("알람"))));
 check("계획 멘트: {bed}가 남지 않고 취침 시각으로 바뀜", () => {
   let withBed = 0;
   for (let i = 0; i < 40; i++) {
@@ -68,14 +68,16 @@ check("연속 기록 일수 계산", () => {
   assert.equal(streakDays(logs, "2026-12-05"), 0);
   assert.equal(streakDays([L("2026-12-04")], "2026-12-04"), 1);
 });
-check("계획 멘트는 계획을 평가하지 않고 위로함", () => {
-  for (const l of Object.values(LINES.plan).flat()) {
-    assert.ok(!l.text.includes("계획"), l.text);
-    assert.ok(/수고|고생|애썼|토닥|잘 해냈/.test(l.text), l.text);
-  }
-});
-check("계획 멘트는 큰 글씨가 위로, 10분 전 약속은 작은 글씨", () =>
-  assert.ok(Object.values(LINES.plan).flat().every((l) => l.sub.includes("10분 전"))));
+check("계획 멘트 큰 글씨는 항상 '계획에 맞춰 지금 알람을 설정하세요!'", () =>
+  assert.ok(Object.values(LINES.plan).flat().every((l) => l.text === "계획에 맞춰 지금 알람을 설정하세요!")));
+check("계획 멘트 작은 글씨는 위로 한마디", () =>
+  assert.ok(Object.values(LINES.plan).flat().every((l) => /수고|애썼|고생|토닥|해냈/.test(l.sub))));
 check("달(잠자리) 멘트에 토닥토닥이 포함된 것이 있음", () =>
   assert.ok(JSON.stringify(LINES.goodnight).includes("토닥토닥") && JSON.stringify(LINES.plan).includes("토닥토닥")));
+check("캘린더 추가한 경우(planCal)는 알람 안내 없이 포근한 말만", () => {
+  for (const l of Object.values(LINES.planCal).flat()) assert.ok(!(l.text + l.sub).includes("알람을 설정") && !(l.text + l.sub).includes("알람 시각"), l.text);
+  const r = pickLine("planCal", { hour: 21, bed: "23:30" }, () => 0);
+  assert.equal(r.who, "moon"); assert.ok(r.text.length > 3 && !(r.text + r.sub).includes("{bed}"));
+});
+check("추가하지 않은 경우(plan)는 알람 설정 안내가 큰 글씨", () => assert.equal(pickLine("plan", { hour: 21, bed: "23:30" }, () => 0).text, "계획에 맞춰 지금 알람을 설정하세요!"));
 console.log(`\n${pass}개 통과`);

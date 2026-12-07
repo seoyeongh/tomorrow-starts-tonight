@@ -4,6 +4,7 @@ import { dialSvg, applyDrag, attachDialDrag } from "../dial.js";
 import { createWheel } from "../wheel.js";
 import { routineStatus, nowMinutes } from "../routine.js";
 import { sparkle } from "../sparkle.js";
+import { askCalendar } from "../calendar.js";
 import { showMascot, queueMascot } from "../mascot.js";
 
 let flash = ""; // 다음 화면에 한 번만 보여 줄 안내 문구
@@ -220,7 +221,11 @@ function bindHome(root, ctx, s, plan) {
 
   root.querySelector('[data-act="compare"]').onclick = () => ctx.go("compare");
   root.querySelector('[data-act="confirm"]').onclick = () => {
-    if (plan.ok) change(root, ctx, { confirmed: { bed: plan.bed, wake: plan.wake, sleepMin: plan.sleepMin } }, { reveal: "#routine", shine: '[data-act="confirm"]' });
+    if (!plan.ok) return;
+    // 먼저 캘린더 알림을 넣을지 묻고, 대답한 뒤에 계획을 확정하며 달이 인사해요
+    askCalendar(plan.bed).then((added) =>
+      change(root, ctx, { confirmed: { bed: plan.bed, wake: plan.wake, sleepMin: plan.sleepMin } }, { reveal: "#routine", shine: '[data-act="confirm"]', mascot: added ? "planCal" : "plan" })
+    );
   };
 }
 
@@ -277,14 +282,14 @@ function bindHomeDial(root, ctx, plan) {
   });
 }
 
-function change(root, ctx, patch, { reveal, shine } = {}) {
+function change(root, ctx, patch, { reveal, shine, mascot = "plan" } = {}) {
   const y = window.scrollY; // 다시 그려도 보던 위치 유지
   update(patch);
   renderHome(root, ctx);
   window.scrollTo(0, y);
   if (shine) {
     sparkle(root.querySelector(shine));
-    showMascot("plan", { delay: 450 });
+    showMascot(mascot, { delay: 450 });
   }
   if (reveal) {
     // 반짝임이 보이도록 잠깐 기다렸다가 안내 카드로 내려감

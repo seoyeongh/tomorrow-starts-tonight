@@ -6,14 +6,27 @@ export const LINES = {
   // 수면 계획을 정했을 때 (달). 계획을 평가하지 않고, 하루를 토닥이는 위로가 앞에 와요. 10분 전 안내 약속은 작은 글씨로.
   plan: {
     normal: [
-      { text: "오늘 하루도 정말 수고했어요", sub: "{bed}에 만나요. 10분 전에 알려드릴게요", face: "happy" },
-      { text: "고생 많았어요. 이제 편히 쉴 준비를 해요", sub: "10분 전에 살짝 알려드릴게요", face: "sleepy" },
-      { text: "토닥토닥, 오늘도 잘 해냈어요", sub: "푹 쉴 수 있게 10분 전에 알려드릴게요", face: "happy" },
-      { text: "오늘 하루, 애썼어요", sub: "{bed}까지 편하게 있어요. 10분 전에 알려드릴게요", face: "sleepy" },
+      { text: "계획에 맞춰 지금 알람을 설정하세요!", sub: "오늘 하루도 수고했어요. {bed}에 푹 잘 수 있게요", face: "happy" },
+      { text: "계획에 맞춰 지금 알람을 설정하세요!", sub: "토닥토닥, 오늘도 잘 해냈어요", face: "sleepy" },
+      { text: "계획에 맞춰 지금 알람을 설정하세요!", sub: "고생 많았어요. 알람 시각은 아래에 있어요", face: "happy" },
+      { text: "계획에 맞춰 지금 알람을 설정하세요!", sub: "오늘 하루, 애썼어요", face: "sleepy" },
     ],
     late: [
-      { text: "늦은 시간까지 애썼어요. 토닥토닥", sub: "{bed}에 잘 수 있게 10분 전에 알려드릴게요", face: "sleepy" },
-      { text: "오늘도 고생 많았어요. 이제 쉬어도 괜찮아요", sub: "10분 전에 알려드릴게요", face: "happy" },
+      { text: "계획에 맞춰 지금 알람을 설정하세요!", sub: "늦은 시간까지 애썼어요. {bed}에 잘 수 있게요", face: "sleepy" },
+      { text: "계획에 맞춰 지금 알람을 설정하세요!", sub: "오늘도 고생 많았어요. 알람 시각은 아래에 있어요", face: "happy" },
+    ],
+  },
+  // 캘린더 알림을 추가한 경우: 알람 안내 없이 포근한 말만
+  planCal: {
+    normal: [
+      { text: "오늘 하루도 정말 수고했어요", sub: "{bed}에 편히 쉴 수 있게 도울게요", face: "happy" },
+      { text: "토닥토닥, 오늘도 잘 해냈어요", sub: "이제 편히 쉴 준비를 해요", face: "sleepy" },
+      { text: "고생 많았어요", sub: "푹 쉬어요. 내일의 나를 위해서요", face: "happy" },
+      { text: "오늘 하루, 애썼어요", sub: "알림은 캘린더가 알려 줄 거예요", face: "sleepy" },
+    ],
+    late: [
+      { text: "늦은 시간까지 애썼어요. 토닥토닥", sub: "이제 편히 쉬어도 괜찮아요", face: "sleepy" },
+      { text: "오늘도 고생 많았어요", sub: "푹 쉬어요", face: "happy" },
     ],
   },
   // 사운드를 틀었을 때 / 안내 카드에서 사운드로 넘어왔을 때 (달)
@@ -102,11 +115,11 @@ export function pickLine(kind, ctx = {}, rand = Math.random) {
   const hour = Number.isFinite(ctx.hour) ? ctx.hour : 12;
   const fill = (s) => String(s || "").replace("{bed}", ctx.bed || "잘 시간");
 
-  if (kind === "plan") {
+  if (kind === "plan" || kind === "planCal") {
     const late = hour >= 0 && hour < 5;
     // 취침 시각을 모르면 {bed}가 들어간 멘트는 빼요
-    const pool = LINES.plan[late ? "late" : "normal"].filter((l) => ctx.bed || !(l.text + l.sub).includes("{bed}"));
-    const pick = choose(`plan-${late}`, pool, rand);
+    const pool = LINES[kind][late ? "late" : "normal"].filter((l) => ctx.bed || !(l.text + l.sub).includes("{bed}"));
+    const pick = choose(`${kind}-${late}`, pool, rand);
     return { who: "moon", text: fill(pick.text), sub: fill(pick.sub), face: pick.face };
   }
 

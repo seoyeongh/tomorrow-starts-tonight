@@ -1,6 +1,7 @@
 import { getState, update } from "../store.js";
 import { sparkle } from "../sparkle.js";
 import { showMascot } from "../mascot.js";
+import { askCalendar } from "../calendar.js";
 import { calcPlan, compareOptions, formatTime, formatDuration } from "../sleepMath.js";
 
 // 기본 비교 선택지(분). 바꾸고 싶으면 여기 숫자만 수정하세요.
@@ -141,9 +142,10 @@ function bindCompare(root, ctx, plan, customMin) {
   root.querySelector("#c-h").onchange = onSelect;
   root.querySelector("#c-m").onchange = onSelect;
 
-  root.querySelector('[data-act="confirm"]').onclick = () => {
+  root.querySelector('[data-act="confirm"]').onclick = async () => {
     const s = getState();
     const p = calcPlan(s);
+    const added = p.ok ? await askCalendar(p.bed) : false;
     if (p.ok) update({ confirmed: { bed: p.bed, wake: p.wake, sleepMin: p.sleepMin } });
     ctx.go("home");
     // 홈은 맨 위부터 그려지므로, 정한 뒤에는 "취침 전 안내" 카드가 보이도록 내려 줌
@@ -151,7 +153,7 @@ function bindCompare(root, ctx, plan, customMin) {
     if (card) {
       card.scrollIntoView({ behavior: "smooth", block: "center" });
       setTimeout(() => sparkle(card, { count: 14 }), 450);
-      showMascot("plan", { delay: 700 }); // 스크롤이 거의 끝난 뒤에 반짝
+      showMascot(added ? "planCal" : "plan", { delay: 700 }); // 스크롤이 거의 끝난 뒤에 반짝
     }
   };
   root.querySelector('[data-act="home"]').onclick = () => ctx.go("home");
