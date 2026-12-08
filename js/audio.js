@@ -1,41 +1,73 @@
-// 소리 합성 엔진 (Web Audio). 음원 파일이나 인터넷 없이 브라우저가 직접 소리를 만들어요.
+// 소리 엔진. 켜 둔 소리 조합을 브라우저가 미리 합쳐서 "반복되는 소리 파일"로 만든 뒤 오디오 플레이어로 틀어요.
+// (실시간 합성은 화면이 꺼지면 멈추지만, 오디오 플레이어는 화면이 꺼져도 계속 재생돼요. 아이폰·갤럭시 모두)
 // 화면을 바꿔도 소리가 끊기지 않도록 이 모듈이 하나의 상태를 계속 들고 있어요.
 import { SOUNDS, volumeToGain, remainingSec, fadeFactor, FADE_SEC } from "./soundMix.js";
+import { makeSeamlessLoop, limitPeak, encodeWav } from "./wav.js";
 
-let ctx = null;
-let master = null;
-const live = {}; // id -> { gain, stop() }  (켜져서 실제로 소리 나는 중인 것들)
+const SR = 22050; // 소리 품질(수면 소리는 이 정도로 충분해요)
+const LOOP_SEC = 32; // 반복되는 한 덩어리 길이
+const FADE_LOOP_SEC = 3; // 반복 이음새를 부드럽게 섞는 길이
+
+let el = null; // <audio>
+let blobUrl = null;
 let playing = false;
 let endAt = null;
 let totalSec = Infinity;
 let ticker = null;
 let wanted = { on: {}, vol: {} };
+let renderTimer = null;
+let renderToken = 0;
 const listeners = new Set();
 
 const emit = () => listeners.forEach((fn) => fn());
 export const onAudioChange = (fn) => (listeners.add(fn), () => listeners.delete(fn));
-
-export const isSupported = () => !!(window.AudioContext || window.webkitAudioContext);
+export const isSupported = () => !!(window.OfflineAudioContext || window.webkitOfflineAudioContext) && typeof Audio !== "undefined";
 export const isPlaying = () => playing;
 export const timeLeft = () => remainingSec(endAt, Date.now()); // null = 계속
 
-function getCtx() {
-  if (!ctx) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return null;
-    ctx = new AC();
-    master = ctx.createGain();
-    master.gain.value = 1;
-    master.connect(ctx.destination);
+// 바로 재생을 시작할 때 쓰는 아주 짧은 무음 (사용자 터치 안에서 재생 허락을 받아 두는 용도)
+const SILENT = (() => {
+  try {
+    return URL.createObjectURL(new Blob([encodeWav(new Float32Array(2205), SR)], { type: "audio/wav" }));
+  } catch {
+    return "";
   }
-  return ctx;
-}
+})();
 
-/* ---------- 잡음 원료 ---------- */
-const bufferCache = {};
-function noiseBuffer(type) {
-  if (bufferCache[type]) return bufferCache[type];
-  const len = ctx.sampleRate * 8;
+function getEl() {
+  if (!el) {
+    el = new Audio();
+    el.loop = true;
+    el.preload = "auto";
+    el.setAttribute("playsinline", "");
+    el.addEventListener("timeupdate", tick); // 화면이 꺼져도 재생 중에는 이 이벤트로 타이머를 확인해요
+    el.addEventListener("pause", () => {
+      // 전화 등으로 시스템이 멈춘 경우에도 상태를 맞춰 줘요
+      if (playing && !el.ended && el.src === blobUrl && !renderingSwap) stop();
+    });
+  }
+  return el;
+}
+let renderingSwap = false;
+
+/* ---------- 잠금 화면 컨트롤 ---------- */
+function setMediaSession() {
+  if (!("mediaSession" in navigator)) return;
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: "수면 사운드", artist: "Tomorrow starts tonight." });
+    navigator.mediaSession.setActionHandler("pause", () => stop());
+    navigator.mediaSession.setActionHandler("stop", () => stop());
+    navigator.mediaSession.setActionHandler("play", () => play({ ...wantedFull() }));
+  } catch {
+    /* 지원하지 않는 기기는 건너뜀 */
+  }
+}
+let lastTimerMin = 30;
+const wantedFull = () => ({ on: wanted.on, vol: wanted.vol, timerMin: lastTimerMin });
+
+/* ---------- 잡음 원료 (파일을 만드는 동안만 사용) ---------- */
+function noise(ctx, type, seconds) {
+  const len = Math.floor(ctx.sampleRate * seconds);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
   const d = buf.getChannelData(0);
   if (type === "white") {
@@ -54,192 +86,191 @@ function noiseBuffer(type) {
       b6 = w * 0.115926;
     }
   } else {
-    // brown: 적분한 잡음. 낮고 묵직함
-    let last = 0;
+    let last = 0; // brown: 낮고 묵직함
     for (let i = 0; i < len; i++) {
       const w = Math.random() * 2 - 1;
       last = (last + 0.02 * w) / 1.02;
       d[i] = last * 3.5;
     }
   }
-  // 반복 이음새 클릭 방지: 양 끝을 짧게 이어 붙임
-  const fade = Math.floor(ctx.sampleRate * 0.05);
-  for (let i = 0; i < fade; i++) {
-    const t = i / fade;
-    d[len - fade + i] = d[len - fade + i] * (1 - t) + d[i] * t;
-  }
-  bufferCache[type] = buf;
-  return buf;
-}
-
-function loopSource(type) {
   const s = ctx.createBufferSource();
-  s.buffer = noiseBuffer(type);
-  s.loop = true;
-  s.loopEnd = s.buffer.duration - 0.05;
-  s.start(0, Math.random() * 2);
+  s.buffer = buf;
+  s.start(0);
   return s;
 }
-
-function lfo(freq, depth, target, offsetHz) {
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.frequency.value = freq;
-  g.gain.value = depth;
-  o.connect(g).connect(target);
-  o.start(0, 0);
-  return o;
-}
-
-function biquad(type, freq, q = 0.7) {
+const biquad = (ctx, type, freq, q = 0.7) => {
   const f = ctx.createBiquadFilter();
   f.type = type;
   f.frequency.value = freq;
   f.Q.value = q;
   return f;
+};
+const gainNode = (ctx, v) => {
+  const g = ctx.createGain();
+  g.gain.value = v;
+  return g;
+};
+function lfo(ctx, freq, depth, target) {
+  const o = ctx.createOscillator();
+  o.frequency.value = freq;
+  o.connect(gainNode(ctx, depth)).connect(target);
+  o.start(0);
 }
 
 /* ---------- 소리별 합성 방법. id는 soundMix.js의 SOUNDS와 같아야 해요 ---------- */
+const DUR = LOOP_SEC + FADE_LOOP_SEC;
 const BUILDERS = {
-  rain(out) {
-    const a = loopSource("pink");
-    const hp = biquad("highpass", 600);
-    const lp = biquad("lowpass", 8000);
-    a.connect(hp).connect(lp).connect(out);
-    const b = loopSource("white"); // 빗방울의 반짝이는 느낌
-    const bp = biquad("bandpass", 4500, 0.6);
-    const bg = ctx.createGain();
-    bg.gain.value = 0.12;
-    b.connect(bp).connect(bg).connect(out);
-    return [a, b];
+  rain(ctx, out) {
+    noise(ctx, "pink", DUR).connect(biquad(ctx, "highpass", 600)).connect(biquad(ctx, "lowpass", 8000)).connect(out);
+    noise(ctx, "white", DUR).connect(biquad(ctx, "bandpass", 4500, 0.6)).connect(gainNode(ctx, 0.12)).connect(out);
   },
-  waves(out) {
-    const a = loopSource("brown");
-    const lp = biquad("lowpass", 500);
-    const swell = ctx.createGain();
-    swell.gain.value = 0.55;
-    const boost = ctx.createGain();
-    boost.gain.value = 2.2;
-    a.connect(lp).connect(swell).connect(boost).connect(out);
-    // 약 8초 주기로 커졌다 작아지는 물결
-    const o1 = lfo(0.12, 0.45, swell.gain);
-    const o2 = lfo(0.12, 260, lp.frequency);
-    return [a, o1, o2];
+  waves(ctx, out) {
+    const lp = biquad(ctx, "lowpass", 500);
+    const swell = gainNode(ctx, 0.55);
+    noise(ctx, "brown", DUR).connect(lp).connect(swell).connect(gainNode(ctx, 2.2)).connect(out);
+    lfo(ctx, 0.125, 0.45, swell.gain); // 32초에 정확히 4번 → 이음새 없이 이어져요
+    lfo(ctx, 0.125, 260, lp.frequency);
   },
-  wind(out) {
-    const a = loopSource("pink");
-    const bp = biquad("bandpass", 420, 0.9);
-    const swell = ctx.createGain();
-    swell.gain.value = 0.6;
-    const boost = ctx.createGain();
-    boost.gain.value = 1.6;
-    a.connect(bp).connect(swell).connect(boost).connect(out);
-    const o1 = lfo(0.07, 0.35, swell.gain);
-    const o2 = lfo(0.13, 140, bp.frequency);
-    return [a, o1, o2];
+  wind(ctx, out) {
+    const bp = biquad(ctx, "bandpass", 420, 0.9);
+    const swell = gainNode(ctx, 0.6);
+    noise(ctx, "pink", DUR).connect(bp).connect(swell).connect(gainNode(ctx, 1.6)).connect(out);
+    lfo(ctx, 0.0625, 0.35, swell.gain);
+    lfo(ctx, 0.125, 140, bp.frequency);
   },
-  white(out) {
-    const a = loopSource("white");
-    const lp = biquad("lowpass", 9000);
-    a.connect(lp).connect(out);
-    return [a];
+  white(ctx, out) {
+    noise(ctx, "white", DUR).connect(biquad(ctx, "lowpass", 9000)).connect(out);
   },
-  deep(out) {
-    const a = loopSource("brown");
-    const lp = biquad("lowpass", 700);
-    const boost = ctx.createGain();
-    boost.gain.value = 2.5;
-    a.connect(lp).connect(boost).connect(out);
-    return [a];
+  deep(ctx, out) {
+    noise(ctx, "brown", DUR).connect(biquad(ctx, "lowpass", 700)).connect(gainNode(ctx, 2.5)).connect(out);
   },
 };
 
-function startSound(id) {
-  if (live[id] || !BUILDERS[id]) return;
-  const meta = SOUNDS.find((s) => s.id === id);
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  gain.connect(master);
-  const nodes = BUILDERS[id](gain);
-  live[id] = { gain, nodes, base: meta ? meta.base : 1 };
-  applyVolume(id);
+/** 지금 켜 둔 소리 조합을 한 덩어리 소리 파일(WAV)로 만들어요 */
+async function renderMixUrl(mix) {
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const total = Math.floor(SR * DUR);
+  const ctx = new OAC(1, total, SR);
+  for (const s of SOUNDS) {
+    if (!mix.on[s.id] || !BUILDERS[s.id]) continue;
+    const g = gainNode(ctx, volumeToGain(mix.vol[s.id], s.base)); // 소리마다 음량을 파일에 미리 반영
+    g.connect(ctx.destination);
+    BUILDERS[s.id](ctx, g);
+  }
+  const rendered = await new Promise((resolve, reject) => {
+    const p = ctx.startRendering((e, b) => (b ? resolve(b) : e && e.renderedBuffer && resolve(e.renderedBuffer)));
+    if (p && p.then) p.then(resolve, reject);
+    ctx.oncomplete = (e) => resolve(e.renderedBuffer);
+  });
+  const loop = makeSeamlessLoop(rendered.getChannelData(0), Math.floor(SR * LOOP_SEC), Math.floor(SR * FADE_LOOP_SEC));
+  limitPeak(loop);
+  return URL.createObjectURL(new Blob([encodeWav(loop, SR)], { type: "audio/wav" }));
 }
 
-function stopSound(id) {
-  const s = live[id];
-  if (!s) return;
-  delete live[id];
-  const t = ctx.currentTime;
-  s.gain.gain.cancelScheduledValues(t);
-  s.gain.gain.setTargetAtTime(0, t, 0.08);
-  setTimeout(() => {
-    s.nodes.forEach((n) => { try { n.stop(); } catch { /* 이미 멈춤 */ } });
-    try { s.gain.disconnect(); } catch { /* 무시 */ }
-  }, 500);
+async function applyMix() {
+  const token = ++renderToken;
+  const anyOn = SOUNDS.some((s) => wanted.on[s.id]);
+  const a = getEl();
+  if (!anyOn) {
+    a.pause();
+    return;
+  }
+  let url;
+  try {
+    url = await renderMixUrl(wanted);
+  } catch {
+    if (token === renderToken) stop();
+    return;
+  }
+  if (token !== renderToken || !playing) {
+    URL.revokeObjectURL(url);
+    return;
+  }
+  const old = blobUrl;
+  renderingSwap = true;
+  blobUrl = url;
+  a.src = url;
+  a.loop = true;
+  try {
+    await a.play();
+  } catch {
+    /* 재생 허락이 없으면 사용자가 다시 눌러야 해요 */
+  }
+  renderingSwap = false;
+  if (old) URL.revokeObjectURL(old);
+  emit();
 }
 
-function applyVolume(id) {
-  const s = live[id];
-  if (!s) return;
-  const g = volumeToGain(wanted.vol[id], s.base);
-  s.gain.gain.setTargetAtTime(g, ctx.currentTime, 0.05);
-}
-
-/** 화면에서 바뀐 설정을 엔진에 반영 (재생 중일 때만 소리가 바뀜) */
+/** 화면에서 바뀐 설정을 엔진에 반영 (재생 중일 때만 소리가 바뀜. 연달아 바뀌면 마지막 것만 반영) */
 export function setMix({ on, vol }) {
   wanted = { on: { ...on }, vol: { ...vol } };
-  if (!playing || !ctx) return;
-  for (const s of SOUNDS) {
-    if (wanted.on[s.id]) {
-      startSound(s.id);
-      applyVolume(s.id);
-    } else stopSound(s.id);
-  }
+  if (!playing) return;
+  clearTimeout(renderTimer);
+  renderTimer = setTimeout(applyMix, 350);
 }
 
 function tick() {
+  if (!playing) return;
   const left = timeLeft();
   if (left == null) return;
   if (left <= 0) return stop();
-  if (master) master.gain.setTargetAtTime(fadeFactor(left, FADE_SEC, totalSec), ctx.currentTime, 0.3);
+  // 안드로이드·PC는 음량으로 서서히 작아지게 해요. 아이폰은 오디오 음량 조절이 막혀 있어 그대로 이어지다 꺼져요
+  if (el) el.volume = fadeFactor(left, FADE_SEC, totalSec);
   emit();
 }
 
 /** 재생 시작. 반드시 사용자의 터치/클릭 안에서 호출해야 해요. 반환: 성공 여부 */
 export async function play({ on, vol, timerMin }) {
-  if (!getCtx()) return false;
-  try {
-    await ctx.resume();
-  } catch {
-    return false;
-  }
+  if (!isSupported()) return false;
+  const a = getEl();
+  // 터치가 끝나기 전에 무음으로 먼저 재생을 시작해서 아이폰의 재생 허락을 받아 둬요 (await보다 앞에서!)
+  const unlock = a.src !== blobUrl || !blobUrl;
+  if (unlock && SILENT) a.src = SILENT;
+  a.loop = true;
+  a.volume = 1;
+  const first = a.play();
   wanted = { on: { ...on }, vol: { ...vol } };
+  lastTimerMin = timerMin;
   playing = true;
-  master.gain.cancelScheduledValues(ctx.currentTime);
-  master.gain.value = 1;
   setTimer(timerMin);
-  setMix(wanted);
+  setMediaSession();
   clearInterval(ticker);
   ticker = setInterval(tick, 1000);
   emit();
-  return true;
+  try {
+    await first;
+  } catch {
+    playing = false;
+    clearInterval(ticker);
+    emit();
+    return false;
+  }
+  if (!SOUNDS.some((s) => wanted.on[s.id])) return true;
+  await applyMix();
+  return playing;
 }
 
 export function stop() {
   playing = false;
+  renderToken++;
+  clearTimeout(renderTimer);
   clearInterval(ticker);
   ticker = null;
   endAt = null;
-  if (ctx) {
-    Object.keys(live).forEach(stopSound);
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.value = 1;
+  if (el) {
+    el.pause();
+    el.volume = 1;
+  }
+  if (blobUrl) {
+    URL.revokeObjectURL(blobUrl);
+    blobUrl = null;
   }
   emit();
 }
 
 /** 타이머 다시 맞춤(분). 0이면 계속 재생. 지금부터 다시 셈 */
 export function setTimer(min) {
+  lastTimerMin = min;
   if (min > 0) {
     totalSec = min * 60;
     endAt = Date.now() + totalSec * 1000;
@@ -247,9 +278,6 @@ export function setTimer(min) {
     totalSec = Infinity;
     endAt = null;
   }
-  if (ctx && master) {
-    master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.setTargetAtTime(1, ctx.currentTime, 0.2);
-  }
+  if (el) el.volume = 1;
   emit();
 }
